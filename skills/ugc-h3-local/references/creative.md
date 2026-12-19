@@ -1,0 +1,42 @@
+# 分镜制作与成本控制
+
+在独立制作目录操作。S 为本技能 scripts 绝对路径。Python 3.9+、Pillow、FFmpeg 和 FFprobe。可用 uv run --with pillow python 代替 python3。首次处理前说明将送给 ChatGPT 的必要图片、局部片段与台词范围。仅上传所选参考素材到工坊。
+
+## 1. 本地准备
+
+```sh
+uv run --with pillow python "$S/prepare_video.py" /path/to/source.mp4 --preset balanced
+```
+
+换商品追加 --replace-product。--cuts 1.2,4.5 指定切点，--cuts none 不探测。换片或改变切点使用新目录。--subtitles 可传已有 UTF-8 字幕。没有字幕时自动尝试素材端 CPU Whisper。UGC_ASR_RUNTIME 指向可信的工坊 runtime/audio-replace 目录，或把该绝对路径写进权限 600 的 ~/.config/ugc-h3-local/asr-runtime。异机未安装运行环境会标记 needs_transcription。不能把缺失当成无声。必要识别失败时仅处理问题片段，绝不猜测台词，不调用未经指定的外部服务。无需 GPU 排队做前置工作。
+
+## 2. ChatGPT 创作
+
+先看 analysis/contact-*.jpg、transcript.json、lines.json、shots.json。核实真实切点、手部动作和卖点，疑难处补连续帧。跨镜台词按编号去重。把商品事实、不可改的结构和人物基准写入 brief.md。只给商品时直接创建 plan.json，shots 每项含 job、origin 和 masters，顶层设置 round 为空字符串、original_hashes 为空数组、replace_product 为实际需求。无须源时间码。
+
+修改 plan.json 中各 shots 项。job 沿用清单格式，shot_meta 可填 client_shot_id、sku、creator_id、dialogue、language、line_ids、voice_intent、source_start_ms 和 source_end_ms。台词仅供工坊参考，固定后配音关闭 audio。每镜单独写 prompts/S01.txt 等。图像提示词写静态构图，H3 提示词写动作、机位和结束状态。多参考按顺序说明角色，可给 categories 数组标明 character、object、scene。每次只核对发生变化的创意依赖。
+
+- economy 复用合格图片。balanced 默认每镜需生图时先做一张，重点镜可选两个视频候选。quality 可为重点镜比选两张图和 2–3 个候选。job.count 默认 1。预设由会话落实，不能自动增加费用。先给出预算，均衡模式每镜最多自动修一次，超预算保留待复核项。
+- 要求生成或修改图片时仅使用当前会话 ChatGPT Image。先做重点镜头，确认人物和商品基准后按镜生成。全量重绘开始时只执行一次下列命令，同轮续做不得再次初始化。将生成图保存到输出的 ref/轮次/，更新 job.image 等路径，origin 写 chatgpt_image。原片写 original，目标商品实拍写 product。masters 为项目目录内商品或角色基准图路径数组。换商品必须提供实物对照并禁止竞品首尾帧。精确标签优先采用真实素材。
+
+```sh
+uv run --with pillow python "$S/validate_frames.py" plan.json --new-round
+```
+
+- 原生换人仅限已获授权、单人无切镜、无需更换商品、目标明确的片段。截取 5 秒无声视频，使用 origin 为 swap 的独立条目。job 示例为 {"id":"S03","swap_video":"ref/clip.mp4","character":"ref/person.png","subject":"穿蓝衣的主人公","x":0.5,"y":0.4}。坐标按画面归一化。首版固定 320P、8 步、无声。多人或短片保留待处理，不能循环补帧或悄悄切换为重绘。
+
+## 3. 审核与交接
+
+```sh
+uv run --with pillow python "$S/validate_frames.py" plan.json --review-sheet
+```
+
+查看 analysis/review-*.jpg 并排对照结构、颜色、商标、文字、手部和跨镜人物。审核责任在 ChatGPT 或人工，脚本只做技术检查与记录。使用 --approve 仅列出确实通过的镜号，可以分批保存。最后全量编译，审核失效时先处理异常。
+
+```sh
+uv run --with pillow python "$S/validate_frames.py" plan.json --approve S01,S02 --compile jobs.json
+python3 "$S/h3.py" jobs.json
+python3 "$S/h3.py" jobs.json --project-name "商品 · 版本" --submit
+```
+
+用户选择批量托管时在首次 --submit 加 --hold。项目沿用原路径。托管回执证明工坊接管，不能计为已生成。默认直接提交遇满载立即报告并保留进度。原样续交不用 --retake。明确批准重拍时编译新内容后单独运行 h3.py jobs.json --retake S03 --submit，成功后再运行这一重拍命令会新增版本。未知结果先用普通 --submit 续交。保留 .ugc-h3/，检查 handoff.md 和 usage.json。不要轮询视频、等待出片或操作工坊资源。

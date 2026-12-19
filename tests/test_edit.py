@@ -21,7 +21,7 @@ class EditTest(unittest.TestCase):
         self.ff("-f", "lavfi", "-i", "testsrc2=size=108x192:duration=1:rate=24", "clips/A.mp4")
         self.ff("-f", "lavfi", "-i", "color=red:size=240x136:duration=2:rate=30",
                 "-f", "lavfi", "-i", "anoisesrc=d=2:a=0.15", "真实 拍摄.mp4")
-        self.ff("-i", "clips/A.mp4", "-frames:v", "1", "reference.png")
+        self.ff("-i", "clips/A.mp4", "-frames:v", "1", "-vf", "scale=288:512", "reference.png")
         self.jobs = [{"id": "A", "image": "reference.png"},
                      {"id": "B", "clip": "真实 拍摄.mp4", "trim_start": 0.25, "trim_duration": 0.75}]
         self.video = self.root / "final" / "ugc.mp4"

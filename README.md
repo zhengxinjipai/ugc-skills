@@ -2,6 +2,8 @@
 
 [ugc-h3-local](skills/ugc-h3-local/SKILL.md) 让 Codex 拆解目标视频、查看关键帧、编写每镜提示词，然后通过局域网视频 API v1 把选定的参考图和提示词推送到本地影音工坊的同一个 MiniMax H3 项目。**收到全部任务回执后，Codex 结束工作。** 用户登录工坊查看进度、挑选镜头并处理成片。
 
+[新项目流程](skills/ugc-h3-local/references/creative.md) 支持本地 CPU 语音转写、ChatGPT 逐镜重绘审核、商品替换、原生换人、多候选和可选托管。新流程需 Pillow。
+
 ## 仅安装 H3 技能
 
 ```sh
@@ -14,7 +16,7 @@ npx skills add zhengxinjipai/ugc-skills -g --skill ugc-h3-local
 
 [拍摄提示词](skills/ugc-h3-local/references/shooting.md) · [局域网接口、自动切镜与续交](skills/ugc-h3-local/references/run.md)
 
-本仓库不含工坊服务端和模型。制作文件请放在仓库外或已忽略的 productions/ 目录中。旧版配音、剪辑脚本仅保留为独立工具，推送流程不会调用它们。离线测试运行 `python3 -m unittest discover -s tests -v`。
+本仓库不含工坊服务端和模型。制作文件请放在仓库外或已忽略的 productions/ 目录中。旧版配音、剪辑脚本仅保留为独立工具，推送流程不会调用它们。离线测试运行 `uv run --with pillow python -m unittest discover -s tests -v`。
 
 ---
 
