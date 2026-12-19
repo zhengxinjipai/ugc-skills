@@ -5,3 +5,7 @@
 __pycache__/
 *.pyc
 *.part
+
+# Local UGC productions, media and H3 receipts
+/productions/
+.ugc-h3/

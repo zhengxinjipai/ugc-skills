@@ -1,3 +1,28 @@
+# UGC Skills · 本机 H3 与 Muse
+
+本 fork 新增独立的 [ugc-h3-local](skills/ugc-h3-local/SKILL.md)，用 **H3 本地影像工坊** 生成商品镜头，支持图片、首尾帧、多图参考、实拍混剪、VoxCPM2 画外音、审片和竖屏 MP4。原有两个 Skill 和 Muse 补丁保持原样。
+
+## 仅安装本机 H3 技能
+
+```sh
+npx skills add zhengxinjipai/ugc-skills -g --skill ugc-h3-local
+```
+
+前提是 Mac 已运行 H3 本地影像工坊及 MLX 引擎。需要 Python 3.9+、FFmpeg 和 FFprobe。该工坊是另行安装的本机应用，本仓库不含服务端或模型权重。接口按工坊 1.47.0 适配，默认只连接本机 8790 端口。无需安装下文 Muse 的依赖。
+
+> 使用 $ugc-h3-local，根据我提供的商品正面图和开盖实拍，做一条 9:16 的中文商品演示。先检查服务和清单，首镜用本机 H3 生成，第二镜保留实拍，统一配画外音。
+
+[命令、清单示例和续接说明](skills/ugc-h3-local/references/run.md) · [拍摄提示词与审片](skills/ugc-h3-local/references/shooting.md)
+
+从克隆的仓库验证时运行下列命令。默认测试不需要工坊或 GPU。真实提交会在工坊中新增项目、素材和任务。请把制作文件放在仓库之外或已忽略的 productions/ 中。
+
+```sh
+python3 -m unittest discover -s tests -v
+python3 skills/ugc-h3-local/scripts/h3.py --doctor
+```
+
+---
+
 # Muse UGC Skills
 
 中文 | [English](README.en.md)

@@ -1,3 +1,15 @@
+# UGC Skills · Local H3 and Muse
+
+This fork adds [ugc-h3-local](skills/ugc-h3-local/SKILL.md) for local H3 Studio storyboards, first/last frames, multiple reference images, real footage, optional VoxCPM2 narration, contact sheets and vertical MP4 exports. The original Muse skills and patch are unchanged.
+
+```sh
+npx skills add zhengxinjipai/ugc-skills -g --skill ugc-h3-local
+```
+
+Requires a separately installed H3 Local Studio (API tested against 1.47.0 on macOS, loopback port 8790), its MLX engine and weights, Python 3.9+, FFmpeg and FFprobe. No Muse account or Docker needed for the local skill. See the [Chinese CLI guide](skills/ugc-h3-local/references/run.md). Run `python3 -m unittest discover -s tests -v` from the repository for offline tests. Use a separate working directory for each production. Only explicit submission creates tasks.
+
+---
+
 # Muse UGC Skills
 
 [中文](README.md) | English
