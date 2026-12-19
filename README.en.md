@@ -1,12 +1,12 @@
-# UGC Skills · Local H3 and Muse
+# UGC Skills · H3 LAN handoff and Muse
 
-This fork adds [ugc-h3-local](skills/ugc-h3-local/SKILL.md) for local H3 Studio storyboards, first/last frames, multiple reference images, real footage, optional VoxCPM2 narration, contact sheets and vertical MP4 exports. The original Muse skills and patch are unchanged.
+[ugc-h3-local](skills/ugc-h3-local/SKILL.md) detects cuts in a target video, extracts local reference frames and lets Codex write shot-specific prompts. It submits selected images and prompts to one MiniMax H3 Studio project over the LAN v1 API. Codex stops at the submission receipts. Open Studio to monitor jobs and review output.
 
 ```sh
 npx skills add zhengxinjipai/ugc-skills -g --skill ugc-h3-local
 ```
 
-Requires a separately installed H3 Local Studio (API tested against 1.47.0 on macOS, loopback port 8790), its MLX engine and weights, Python 3.9+, FFmpeg and FFprobe. No Muse account or Docker needed for the local skill. See the [Chinese CLI guide](skills/ugc-h3-local/references/run.md). Run `python3 -m unittest discover -s tests -v` from the repository for offline tests. Use a separate working directory for each production. Only explicit submission creates tasks.
+Requires a Studio server with LAN video API v1, and a Mac or Linux client with Python 3.9+. Install FFmpeg and FFprobe for video splitting. Follow the [configuration guide](skills/ugc-h3-local/references/run.md) to save a private endpoint and key. Use HTTP only on a trusted LAN. Run `python3 -m unittest discover -s tests -v` for offline tests. Original Muse skills are unchanged.
 
 ---
 

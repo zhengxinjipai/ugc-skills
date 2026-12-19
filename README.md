@@ -1,25 +1,20 @@
-# UGC Skills · 本机 H3 与 Muse
+# UGC Skills · H3 局域网分镜推送与 Muse
 
-本 fork 新增独立的 [ugc-h3-local](skills/ugc-h3-local/SKILL.md)，用 **H3 本地影像工坊** 生成商品镜头，支持图片、首尾帧、多图参考、实拍混剪、VoxCPM2 画外音、审片和竖屏 MP4。原有两个 Skill 和 Muse 补丁保持原样。
+[ugc-h3-local](skills/ugc-h3-local/SKILL.md) 让 Codex 拆解目标视频、查看关键帧、编写每镜提示词，然后通过局域网视频 API v1 把选定的参考图和提示词推送到本地影音工坊的同一个 MiniMax H3 项目。**收到全部任务回执后，Codex 结束工作。** 用户登录工坊查看进度、挑选镜头并处理成片。
 
-## 仅安装本机 H3 技能
+## 仅安装 H3 技能
 
 ```sh
 npx skills add zhengxinjipai/ugc-skills -g --skill ugc-h3-local
 ```
 
-前提是 Mac 已运行 H3 本地影像工坊及 MLX 引擎。需要 Python 3.9+、FFmpeg 和 FFprobe。该工坊是另行安装的本机应用，本仓库不含服务端或模型权重。接口按工坊 1.47.0 适配，默认只连接本机 8790 端口。无需安装下文 Muse 的依赖。
+工坊服务器需启用局域网视频 API v1。调用端需 Python 3.9+，自动拆镜另需 FFmpeg、FFprobe。按照[配置与清单手册](skills/ugc-h3-local/references/run.md) 在终端设置地址和密钥。HTTP 仅限可信内网。原有两个 Skill 和 Muse 补丁保持原样。
 
-> 使用 $ugc-h3-local，根据我提供的商品正面图和开盖实拍，做一条 9:16 的中文商品演示。先检查服务和清单，首镜用本机 H3 生成，第二镜保留实拍，统一配画外音。
+> 使用 $ugc-h3-local，拆解我提供的目标视频，逐镜选取参考图并写提示词。以「随行杯 · A」为项目名提交给工坊，返回项目名和提交回执即可。
 
-[命令、清单示例和续接说明](skills/ugc-h3-local/references/run.md) · [拍摄提示词与审片](skills/ugc-h3-local/references/shooting.md)
+[拍摄提示词](skills/ugc-h3-local/references/shooting.md) · [局域网接口、自动切镜与续交](skills/ugc-h3-local/references/run.md)
 
-从克隆的仓库验证时运行下列命令。默认测试不需要工坊或 GPU。真实提交会在工坊中新增项目、素材和任务。请把制作文件放在仓库之外或已忽略的 productions/ 中。
-
-```sh
-python3 -m unittest discover -s tests -v
-python3 skills/ugc-h3-local/scripts/h3.py --doctor
-```
+本仓库不含工坊服务端和模型。制作文件请放在仓库外或已忽略的 productions/ 目录中。旧版配音、剪辑脚本仅保留为独立工具，推送流程不会调用它们。离线测试运行 `python3 -m unittest discover -s tests -v`。
 
 ---
 

@@ -1,74 +1,60 @@
-"""In-memory Studio double. No live tasks even if the workshop is online."""
+"""The LAN handoff must not poll, fetch outputs or touch web/queue controls."""
 import io
 import json
 import os
 import sys
 import tempfile
 import unittest
-from argparse import Namespace
+import uuid
 from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills/ugc-h3-local/scripts'))
 import h3
+import h3_client
+
+
+class Reply(io.BytesIO):
+    def __init__(self, status, data):
+        super().__init__(json.dumps(data).encode())
+        self.status = status
 
 
 class Studio:
-    port = 8790
-
     def __init__(self):
-        self.doc = dict(id='1'*32, revision=1, workflow={'shots': [dict(id='a'*32, name='镜头 1')]})
-        self.assets = []
-        self.jobs = {}
-        self.lost = False
-        self.requests = []
+        self.calls = []
+        self.requests = {}
+        self.fail_once = False
+        self.uploads = 0
 
-    def ready(self):
+    def request(self, method, path, body, headers):
+        self.calls.append((method, path, body, headers))
+
+    def close(self):
         pass
 
-    def upload(self, path, name):
-        self.assets.append(path)
-        return str(len(self.assets))*32
-
-    def post(self, path, body):
-        if path == '/api/projects':
-            self.doc.update(body)
-            return self.doc
-        base = '/api/projects/' + self.doc['id']
-        if path == base + '/preflight':
-            return dict(model='H3', warnings=[])
-        if path == base + '/workflow':
-            assert body['revision'] == self.doc['revision']
-            self.doc['revision'] += 1
-            shots = self.doc['workflow']['shots']
-            if body['operation'] == 'rename':
-                assert shots[0]['id'] == body['shot_id']
-                shots[0]['name'] = body['name']
-            else:
-                assert body['operation'] == 'add'
-                shots.append(dict(id='b'*32, name=body['name']))
-            return self.doc
-        assert path == base + '/jobs'
-        self.requests.append(body)
-        key = h3.uid(body['submission_id'])
-        if key not in self.jobs:
-            assert body['project_revision'] == self.doc['revision']
-            self.doc['revision'] += 1
-            job_id = str(len(self.jobs)+1)*32
-            self.jobs[key] = dict(id=job_id, project_id=self.doc['id'], status='completed',
-                                  output_url=f"/media/projects/{self.doc['id']}/jobs/{job_id}/result.mp4")
-        if self.lost:
-            self.lost = False
-            raise TimeoutError
-        return {'jobs': [self.jobs[key]]}
-
-    def get(self, path):
-        if path == '/api/projects/' + self.doc['id']:
-            return self.doc
-        return next(j for j in self.jobs.values() if path == '/api/jobs/' + j['id'])
-
-    def download(self, url, target):
-        target.write_bytes(b'video')
+    def getresponse(self):
+        method, path, body, headers = self.calls[-1]
+        assert headers['Authorization'] == 'Bearer ' + 'X'*48
+        if (method, path) == ('GET', '/api/v1/health'):
+            return Reply(200, dict(api='v1', queue='studio'))
+        if (method, path) == ('POST', '/api/v1/assets'):
+            self.uploads += 1
+            assert 'multipart/form-data' in headers['Content-Type']
+            assert b'name="file"' in body
+            return Reply(200, {'id': str(self.uploads)*32})
+        assert (method, path) == ('POST', '/api/v1/videos')
+        key = uuid.UUID(headers['Idempotency-Key'])
+        if key in self.requests:
+            assert body == self.requests[key]
+        self.requests[key] = body
+        if self.fail_once and len(self.requests) == 2:
+            self.fail_once = False
+            raise TimeoutError('lost receipt')
+        params = json.loads(body)
+        job = dict(id=key.hex, project_id='a'*32, shot_id=uuid.uuid5(key,'shot').hex,
+                   shot_name=params['shot_name'], status='queued')
+        return Reply(202, {'project_id':job['project_id'], 'jobs':[job]})
 
 
 class H3Test(unittest.TestCase):
@@ -77,84 +63,108 @@ class H3Test(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.addCleanup(os.chdir, Path.cwd())
         os.chdir(temp.name)
-        quiet = patch('sys.stdout', io.StringIO())
-        quiet.start()
-        self.addCleanup(quiet.stop)
-        self.cli = Studio()
-        self.args = Namespace(timeout=5, interval=1, no_wait=True)
+        self.server = Studio()
+        self.output = io.StringIO()
+        for mock in [patch('sys.stdout', self.output),
+                     patch('h3_client.HTTPConnection', return_value=self.server),
+                     patch.dict(os.environ, {'UGC_H3_BASE_URL':'http://192.168.0.9:8790/api/v1',
+                                             'STUDIO_KEY':'X'*48})]:
+            mock.start()
+            self.addCleanup(mock.stop)
         self.row = dict(id='B01', image='杯子.png', prompt='push in')
         Path('杯子.png').write_bytes(b'first')
         Path('end.jpg').write_bytes(b'last')
         self.file = Path('jobs.json')
 
-    def run_manifest(self, *rows):
-        self.file.write_text(json.dumps(rows or [self.row]))
-        h3.run(self.cli, h3.manifest(self.file), self.args)
-
-    def test_dry_and_init(self):
-        self.file.write_text(json.dumps([self.row]))
-        h3.initialize()
-        with patch.object(sys, 'argv', ['h3.py']), patch.object(h3, 'Client') as client:
+    def invoke(self, *args):
+        with patch.object(sys, 'argv', ['h3.py', *args]):
             h3.main()
-            client.assert_not_called()
+
+    def submit(self, *rows):
+        self.file.write_text(json.dumps(rows or [self.row]))
+        self.invoke('--submit')
+
+    def test_offline(self):
+        self.file.write_text(json.dumps([self.row]))
+        self.invoke('--init')
+        self.invoke()
         self.assertEqual(json.loads(self.file.read_text()), [self.row])
         self.assertFalse(h3.ROOT.exists())
+        self.assertFalse(self.server.calls)
 
-    def test_batch(self):
-        with h3.lock(h3.ROOT):
-            self.run_manifest(dict(self.row, last_image='end.jpg'),
-                              dict(id='A02', references=['end.jpg', '杯子.png'], prompt='hold cup'))
-            self.assertEqual(len(self.cli.jobs), 2)
-            self.assertEqual(len(self.cli.assets), 2)
-            a, b = self.cli.requests
-            self.assertEqual((a['mode'], a['sampling_mode'], a['audio']), ('frames', 'turbo4', False))
-            self.assertEqual(b['reference_ids'], [a['last_asset_id'], a['first_asset_id']])
-            self.assertEqual(b['sampling_mode'], 'ref_turbo8')
-            self.assertNotEqual(a['shot_id'], b['shot_id'])
+    def test_one_project_different_shots_and_no_poll(self):
+        self.file.write_text(json.dumps([dict(self.row, last_image='end.jpg', shot_name='开场'),
+                              dict(id='A02', references=['end.jpg', '杯子.png'], prompt='hold cup')]))
+        self.invoke('--submit', '--project-name', '随行杯')
+        self.assertEqual(self.server.uploads, 2)
+        a, b = map(json.loads, self.server.requests.values())
+        self.assertEqual((a['mode'], a['sampling_mode'], a['audio']), ('frames', 'turbo4', False))
+        self.assertEqual(b['reference_ids'], [a['last_asset_id'], a['first_asset_id']])
+        self.assertEqual(b['sampling_mode'], 'ref_turbo8')
+        self.assertEqual(a['project_key'], b['project_key'])
+        self.assertEqual(b['project_name'], '随行杯')
+        self.assertEqual((a['shot_name'],b['shot_name']), ('开场','A02'))
+        self.assertNotIn('X'*48,h3.STATE.read_text()+self.output.getvalue())
+        self.assertFalse(Path('clips').exists())
+        self.invoke('--receipt')
+        self.invoke('--submit')
+        self.assertEqual(len(self.server.calls), 5)
 
-    def test_transport_failure_resume_and_receipt(self):
-        self.cli.lost = True
-        with h3.lock(h3.ROOT):
-            with self.assertRaises(TimeoutError):
-                self.run_manifest()
-            self.run_manifest()
-            self.assertEqual(*self.cli.requests)
-            self.assertEqual(len(self.cli.jobs), 1)
-            self.args.no_wait = False
-            with patch.object(h3, 'verify_video', return_value={}):
-                self.run_manifest()
-                self.run_manifest()
-            self.assertEqual(len(self.cli.requests), 2)
-            with self.assertRaises(h3.Error):
-                self.run_manifest(dict(self.row, prompt='new shot'))
-            clip = Path('clips/B01.mp4')
-            clip.write_bytes(b'edited')
-            with self.assertRaises(h3.Error):
-                self.run_manifest()
-            self.assertEqual(clip.read_bytes(), b'edited')
+    def test_partial_timeout_exact_replay(self):
+        rows = [self.row, dict(self.row, id='S02'), dict(self.row, id='S03')]
+        self.server.fail_once = True
+        with self.assertRaisesRegex(h3.Error, 'S02'):
+            self.submit(*rows)
+        self.assertEqual(len(self.server.requests), 2)
+        self.submit(*rows)
+        self.assertEqual(len(self.server.requests), 3)
+        self.assertEqual(self.server.uploads, 1)
+        posts = [headers['Idempotency-Key'] for _, path, _, headers in self.server.calls if path.endswith('/videos')]
+        self.assertEqual(len(posts), 4)
+        self.assertEqual(posts[1], posts[2])
+        with self.assertRaises(h3.Error):
+            self.submit(dict(self.row, prompt='new shot'))
+        self.assertEqual(len(self.server.requests), 3)
 
-    def test_no_download_from_foreign_url_or_paused_job(self):
-        with h3.lock(h3.ROOT):
-            self.run_manifest()
-            self.args.no_wait = False
-            job = next(iter(self.cli.jobs.values()))
-            job['output_url'] = 'https://invalid.example/clip'
+    def test_no_redirects_and_no_secret_in_errors(self):
+        for status in (302, 401, 422, 503):
+            with patch.object(self.server,'getresponse',return_value=Reply(status,{'detail':'X'*48})):
+                with self.assertRaises(h3.Error) as context:
+                    self.submit()
+                self.assertNotIn('X'*48, str(context.exception))
+        self.assertEqual(len(self.server.calls), 4)
+        self.assertFalse(h3.STATE.exists())
+
+    def test_config_binding(self):
+        for bad in ('http://example.com:8790/api/v1', 'http://8.8.8.8:8790/api/v1',
+                    'http://User:pass@192.168.1.1:8790/api/v1', 'http://192.168.1.1:8790/api'):
             with self.assertRaises(h3.Error):
-                self.run_manifest()
-            job['status'] = 'paused'
+                h3_client.Client(bad,'X'*48)
+        with patch.dict(os.environ, clear=True), patch.object(h3_client, 'CONFIG', Path('cfg/studio.json')):
+            with patch('getpass.getpass',return_value='X'*48):
+                self.invoke('--configure','http://192.168.0.9:8790/api/v1')
+            self.assertEqual(h3_client.CONFIG.stat().st_mode & 0o777,0o600)
+            self.invoke('--doctor')
+            os.environ['UGC_H3_BASE_URL']='http://192.168.0.8:8790/api/v1'
             with self.assertRaises(h3.Error):
-                self.run_manifest()
-            self.assertFalse(Path('clips/B01.mp4').exists())
-            self.assertEqual(len(self.cli.requests), 1)
+                self.invoke('--doctor')
+        self.assertEqual(len(self.server.calls),2)
+
+    def test_no_legacy_resubmission(self):
+        h3.ROOT.mkdir()
+        (h3.ROOT / 'video.json').write_text('{}')
+        with self.assertRaises(h3.Error):
+            self.submit()
+        self.assertFalse(self.server.calls)
 
     def test_bad_manifest_before_any_requests(self):
         for params in [dict(duration=True), dict(seed=-1), dict(sampling_mode='native50'),
                        dict(image='../outside'), dict(id='../test'), dict(audio=1),
-                       dict(references=['end.jpg']), dict(trim_start=6), dict(id='b01')]:
+                       dict(references=['end.jpg']), dict(trim_start=6), dict(id='b01'),
+                       dict(shot_name='B01'),dict(shot_name=''),dict(base_url='http://10.0.0.9')]:
             with self.subTest(params=params), self.assertRaises(h3.Error):
-                self.run_manifest(self.row, dict(self.row, **dict({'id':'C02'}, **params)))
-        self.assertFalse(self.cli.jobs)
-        self.assertFalse(self.cli.assets)
+                self.submit(self.row, dict(self.row, **dict({'id':'C02'}, **params)))
+        self.assertFalse(self.server.calls)
 
 
 if __name__ == '__main__':
