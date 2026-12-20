@@ -115,6 +115,7 @@ class Client:
             "assets": 200,
             "videos": 202,
             "video-intakes": 202,
+            "ugc-intakes": 202,
             "capabilities": 200,
             "voices": 200,
             "narrations": 202,
