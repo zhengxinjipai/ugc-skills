@@ -500,6 +500,7 @@ def run(client, jobs, title=None, retake=None, hold=False, segments=None):
             and any("body" not in r and "request_id" in r for r in records.values())
         ):
             raise Error("请先直接续交旧版请求")
+        speech_plan.prepare_lines(client,state,pending,features)
         save_json(STATE, state)
         for item in pending:
             try:

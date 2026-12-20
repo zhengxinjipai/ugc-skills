@@ -8,7 +8,14 @@ import uuid
 from h3_client import Error, HTTPError, save_json, uid
 
 
-FIELDS = {"language", "mode", "voice_id", "voice_version", "allow_reference"}
+FIELDS = {
+    "language",
+    "mode",
+    "voice_id",
+    "voice_version",
+    "allow_reference",
+    "per_line",
+}
 KEYS = {"speech", "lines", "shot_speech"}
 MODES = ("native", "narration", "mute")
 LANGUAGE_NAMES = {
@@ -70,6 +77,18 @@ def _native(name, params, files, role, line_ids, words, config):
         f"仅用{spoken}说出本镜台词一次，不加词、不串入其他镜头的对白。保留轻微自然环境声。禁止背景音乐、旁白、其他人声和字幕。\n"
         f"{visual}\n台词 “{words}”"
     )
+    if config.get("per_line"):
+        if (
+            config["per_line"] is not True
+            or language != "vi"
+            or not 3 <= params["duration"] <= 10
+        ):
+            raise Error("逐镜参考仅支持 3–10 秒越南语原生口播")
+        params["_per_line"] = True
+        prompt = prompt.replace(
+            "仅作同一人的音色、口音和韵律参考，不复述参考录音。",
+            "是本镜完整原话。人物依照这段音频的音色、发音和时序说一次，文字仅供核对，不再重读。表情自然，避免持续咧嘴笑。",
+        )
     if len(prompt) > 6000:
         raise Error(f"{name} 加入台词后超过 6000 字符")
     meta = dict(
@@ -362,3 +381,58 @@ def send_segment(client, state, path, segment):
     )
     rec.pop("http_status", None)
     save_json(path, state)
+
+
+def prepare_lines(client, state, pending, features):
+    """Resolve short CPU references before the first GPU submission."""
+    import time
+
+    waiting = {}
+    for shot, params, _, _ in pending:
+        if not params.pop("_per_line", False):
+            continue
+        previous = state["shots"].get(shot, {}).get("body")
+        if previous:
+            params["voice_binding"] = previous["voice_binding"]
+            continue
+        if not features.get("dialogue"):
+            raise Error("工坊未开启逐镜音频参考")
+        meta = params["shot_meta"]
+        body = dict(
+            params["voice_binding"],
+            project_key=state["project_key"],
+            shot=shot,
+            language=meta["language"],
+            text=meta["dialogue"],
+            line_ids=meta["line_ids"],
+            duration=params["duration"],
+        )
+        waiting[shot] = (params, body)
+    problems = []
+    deadline = time.monotonic() + 90
+    while waiting:
+        for shot, (params, body) in list(waiting.items()):
+            result = client.submit(body, None, "dialogue")
+            status = result.get("status")
+            if status in ("queued", "running"):
+                continue
+            del waiting[shot]
+            sec = result.get("seconds", 0)
+            if (
+                status != "completed"
+                or not max(2, body["duration"] * 0.7) <= sec <= body["duration"] * 0.9
+            ):
+                problems.append(
+                    f"{shot} 音频 {sec}s {status}，请调整至镜头时长 70–90% 或检查声音任务"
+                )
+                continue
+            params["voice_binding"] = dict(
+                params["voice_binding"], line_job_id=uid(result["job_id"])
+            )
+            print(shot, "逐镜音频", sec, "秒", result["job_id"], flush=True)
+        if waiting:
+            if time.monotonic() > deadline:
+                raise Error("CPU 口播仍在排队，未交视频，原命令可复用已生成的声音")
+            time.sleep(2)
+    if problems:
+        raise Error("；".join(problems))

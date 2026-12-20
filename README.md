@@ -102,3 +102,7 @@ npx skills add Frio99/muse-ugc-skills -g
 ## License
 
 MIT
+
+### 4D 越南语逐镜口播
+
+配合工坊 1.49 的 VieNeu 双用途角色，可先在 CPU 合成每镜对应的台词，检查时长后再交给 H3。出片后工坊后台检查台词与静音。见[设置及续交说明](skills/ugc-h3-local/references/speech.md)。

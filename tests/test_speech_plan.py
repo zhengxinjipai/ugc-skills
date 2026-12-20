@@ -353,3 +353,37 @@ class SpeechTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PerLineTests(unittest.TestCase):
+    def test_duration_reject_and_resume(self):
+        from unittest.mock import Mock
+        import speech_plan as sp
+
+        client = Mock()
+        ident = uuid.uuid4().hex
+        params = dict(
+            duration=5,
+            voice_binding=dict(voice_id="a", voice_version=1),
+            shot_meta=dict(dialogue="Xin chào", language="vi", line_ids=["L1"]),
+        )
+        for status, seconds in [("revise", 3.3), ("completed", 4)]:
+            client.submit.return_value = dict(
+                job_id=ident, status=status, seconds=seconds
+            )
+            item = dict(params, _per_line=True)
+
+            def run():
+                sp.prepare_lines(
+                    client,
+                    dict(project_key="p", shots={}),
+                    [("S01", item, [], None)],
+                    dict(dialogue=True),
+                )
+
+            if status == "revise":
+                with self.assertRaises(sp.Error):
+                    run()
+            else:
+                run()
+                self.assertEqual(item["voice_binding"]["line_job_id"], ident)

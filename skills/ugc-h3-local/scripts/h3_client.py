@@ -118,6 +118,7 @@ class Client:
             "capabilities": 200,
             "voices": 200,
             "narrations": 202,
+            "dialogue": 200,
         }[route]
         headers = {"Authorization": "Bearer " + self._key}
         if body is not None:
