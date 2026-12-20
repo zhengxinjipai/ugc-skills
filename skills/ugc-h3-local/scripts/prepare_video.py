@@ -190,6 +190,14 @@ def prepare(a):
             for s in notes
         },
     )
+    # Preserve the original transcript separately. Target copy belongs only in the speech plan.
+    save_json(
+        d / "source-lines.json",
+        [
+            {k: segment[k] for k in ("id", "start_ms", "end_ms", "text")}
+            for segment in segments
+        ],
+    )
     print("镜头", len(notes), "台词", read(out)["status"], "见 analysis/ 与 plan.json")
 
 

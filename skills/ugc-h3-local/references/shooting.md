@@ -10,7 +10,7 @@
 
 - 有获准使用的参考人物时，记录发型、脸部比例和自然纹理、服装、光向、机位与环境。可选用 photo-reverse-prompt。无人物素材时设计原创成年主持人。
 - 保存定妆母图 ref/master.png 和实物图 ref/product.png。需要合成首帧时使用可用的参考图编辑工具，逐张和原始参考核对。不要连续用生成帧做下个镜头的人物母图。
-- 画面为产品演示时默认无声，后续声音由用户在工坊处理。需要原生对口型才开启 audio，单独验收。多图模式用有序图片明确各自作用，不能假设第一张一定被当成起始帧。
+- 用户要求商品演示配旁白时，在声音计划用 narration 提交独立声音段。需要原生对口型才开启 audio，单独验收。多图模式用有序图片明确各自作用，不能假设第一张一定被当成起始帧。
 
 ## 提示词示例
 
@@ -22,6 +22,6 @@
 
 > Use Picture 1 for the adult presenter’s appearance and clothing and Picture 2 for the exact product. In a softly lit kitchen the presenter holds the cup upright beside her face and turns it slightly toward the phone. Keep its proportions, label placement and color unchanged. No overlay or cut.
 
-原生对白给出实际目标语言和短句，按时长预读，避免截字：
+旧清单原生对白给出实际目标语言和短句，按时长预读，避免截字。使用固定音色计划时只把台词写入 lines，视觉提示词避免重复对白。
 
 > The presenter looks at the phone and says only “Here’s how the slider opens.” in conversational American English. Natural room tone, no music, no subtitles, no other voices.

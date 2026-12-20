@@ -6,6 +6,8 @@
 
 ## 仅安装 H3 技能
 
+[固定音色与独立配音](skills/ugc-h3-local/references/speech.md) 支持同一角色跨镜头原生对白、混合旁白与单独续交声音任务。用 `h3.py --voices` 查看工坊开放的声音版本。旧版无声清单继续可用。
+
 ```sh
 npx skills add zhengxinjipai/ugc-skills -g --skill ugc-h3-local
 ```

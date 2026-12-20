@@ -1,4 +1,4 @@
 interface:
   display_name: "H3 局域网分镜推送"
-  short_description: "拆分目标视频并推送各镜头的提示词与参考图，工坊受理即结束"
+  short_description: "提交分镜、参考图、原生口播或独立旁白，工坊受理即结束"
   default_prompt: "使用 $ugc-h3-local 拆解我提供的目标视频，逐镜编写提示词并选取参考图，提交到本地影音工坊的同一项目，收到回执后结束。"

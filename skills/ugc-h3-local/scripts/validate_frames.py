@@ -6,6 +6,7 @@ from pathlib import Path
 
 from h3 import ROOT, manifest, shot
 from h3_client import lock, save_json
+from speech_plan import compile_plan
 from plan import fingerprint, read
 
 
@@ -86,7 +87,7 @@ def main():
         if args.compile:
             tmp = ROOT / "validated.json"
             save_json(tmp, rows)
-            manifest(tmp)
+            compile_plan(p, manifest(tmp))
             if args.compile != Path("jobs.json"):
                 a.error("仅可输出 jobs.json")
             save_json(args.compile, rows)

@@ -180,44 +180,171 @@ def guard(path):
             fingerprint(plan, s) != s.get("approved") for s in plan["shots"]
         ):
             raise Error("计划或图片发生变化，请重新审核编译")
+        return plan
 
 
-def report(state, jobs):
+def history_check(state):
+    """Only describe the old project-local Vietnamese script receipt, never replay it."""
+    import uuid
+    from h3_client import uid
+
+    path = Path("vi/receipt.json")
+    if not path.exists():
+        return []
+    notes = []
+    try:
+        if (
+            not path.resolve().is_relative_to(Path.cwd())
+            or path.stat().st_size > 1024**2
+        ):
+            raise Error("历史回执路径或大小无效")
+        info = read(path)
+        if (
+            info["project_id"] != uid(state["project_id"])
+            or not info["requests"]
+            or info.get("base_url", state["base_url"]) != state["base_url"]
+        ):
+            raise Error("项目或地址冲突")
+        requests, intakes = set(), set()
+        for name, entry in info["requests"].items():
+            key = uuid.UUID(entry["key"])
+            body, result = entry["body"], entry["receipt"]
+            shot = state["shots"][name]
+            target = uid(shot.get("shot_id", shot.get("target")))
+            identity = uid(result["intake_id"])
+            if (
+                key in requests
+                or identity in intakes
+                or body["project_key"] != state["project_key"]
+                or body["project_name"] != state["title"]
+                or body["shot_id"] != target
+                or result["project_id"] != state["project_id"]
+                or result["shot_id"] != target
+                or result["state"] != "held"
+                or result["count"] != body["count"]
+                or body["audio"] is not True
+                or uid(info["audio_id"]) not in body["reference_ids"]
+            ):
+                raise Error("历史镜头请求与回执冲突")
+            requests.add(key)
+            intakes.add(identity)
+            status = (
+                "本地匹配"
+                if "base_url" in info
+                else "待核对地址，历史记录未保存工坊地址"
+            )
+            notes.append(f"历史越南语候选 {name} 托管 {identity} 请求 {key} · {status}")
+    except (
+        Error,
+        KeyError,
+        TypeError,
+        ValueError,
+        OSError,
+        AttributeError,
+        RuntimeError,
+    ):
+        return ["历史越南语回执待核对，缺少字段或与项目冲突，未导入或重投。"]
+    return notes
+
+
+def video_status(rec):
+    if rec.get("http_status"):
+        return f"未受理 HTTP {rec['http_status']}"
+    if not rec.get("shot_id"):
+        return "待确认" if rec.get("request_id") else "未提交"
+    status = rec.get("queue_status") or "执行状态未知"
+    ids = ",".join(rec.get("job_ids") or ([rec["job_id"]] if rec.get("job_id") else []))
+    prefix = "已托管 " + rec["intake_id"] if rec.get("intake_id") else "已受理"
+    return f"{prefix} · {status}" + (f" · 视频 {ids}" if ids else "")
+
+
+def narration_status(rec):
+    if rec.get("narration_id"):
+        return (
+            f"已受理 {rec['narration_id']} · {rec['queue_status']} · 声音 "
+            + ",".join(rec["speech_job_ids"])
+        )
+    if rec.get("status") == "rejected":
+        return f"未受理 HTTP {rec['http_status']}"
+    return "待确认" if rec else "未提交"
+
+
+def report(state, jobs, segments=None):
+    import tempfile
+    from speech_plan import signature
+
     lines = [
         "# " + state["title"],
         state["base_url"][:-7],
         state.get("project_id", "未确认"),
+        "以下为受理时的快照，当前进度和实际音轨请在工坊核对。",
+        "## 项目镜头",
     ]
-    for name, p, _, sig in jobs:
-        r = state["shots"].get(name, {})
-        status = "未提交"
-        if r.get("signature") == sig:
-            status = (
-                "已托管 " + r["intake_id"]
-                if r.get("intake_id")
-                else "已受理 " + ",".join(r.get("job_ids", [r["job_id"]]))
-                if r.get("job_id")
-                else "未确认"
-            )
+    video_count = 0
+    selected = {j[0]: j for j in jobs}
+    for name in dict.fromkeys([*state["shots"], *selected]):
+        rec = state["shots"].get(name, {})
+        if name in selected:
+            _, params, _, sig = selected[name]
+            if rec.get("signature") != sig:
+                rec = {}
+            video_count += bool(rec.get("shot_id"))
+        else:
+            params = rec.get("body", {})
         lines.append(
             name
             + " "
-            + status
+            + video_status(rec)
             + " "
-            + json.dumps(p.get("shot_meta", {}), ensure_ascii=False)
+            + json.dumps(params.get("shot_meta", {}), ensure_ascii=False)
+        )
+    audio_count = 0
+    segments = segments or []
+    if state.get("narrations") or segments:
+        lines.append("## 独立配音")
+    wanted = set()
+    for seg in segments:
+        key = signature(seg)
+        wanted.add(key)
+        rec = state.get("narrations", {}).get(key, {})
+        audio_count += bool(rec.get("narration_id"))
+        lines.append(
+            f"{','.join(seg['shots'])} · {','.join(seg['line_ids'])} · {seg['voice_id']} v{seg['voice_version']} · {narration_status(rec)}"
+        )
+    for key, rec in state.get("narrations", {}).items():
+        if key not in wanted:
+            lines.append(
+                "其他版本 " + ",".join(rec["shots"]) + " · " + narration_status(rec)
+            )
+    lines.extend(history_check(state))
+    lines.append(
+        f"本次视频镜头已确认 {video_count}/{len(jobs)}，独立配音已确认 {audio_count}/{len(segments)}。"
+    )
+    if video_count < len(jobs) or audio_count < len(segments):
+        lines.append(
+            "核对容量、权限与参数后，保留回执和原输入续交。待确认项重放原请求，勿重复重拍。"
         )
     save_json(Path(".ugc-h3/handoff.json"), lines)
-    import tempfile
-
     with tempfile.NamedTemporaryFile("w", dir=".", delete=False) as tmp:
         tmp.write("\n\n".join(lines))
     Path(tmp.name).replace("handoff.md")
+    roles = [p["voice_binding"] for _, p, _, _ in jobs if "voice_binding" in p]
     save_json(
         Path("usage.json"),
         dict(
             shots=len(jobs),
             candidates=sum(p["count"] for _, p, _, _ in jobs),
             assets=len(state["assets"]),
-            receipts=sum(bool(r.get("shot_id")) for r in state["shots"].values()),
+            receipts=video_count,
+            project_shots=len(state["shots"]),
+            native_shots=len(roles),
+            voice_reuse=len(roles)
+            - len({(r["voice_id"], r["voice_version"]) for r in roles}),
+            narration_segments=len(segments),
+            narration_receipts=audio_count,
+            project_narration_receipts=sum(
+                bool(r.get("narration_id"))
+                for r in state.get("narrations", {}).values()
+            ),
         ),
     )

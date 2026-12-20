@@ -17,6 +17,13 @@ class Error(Exception):
     pass
 
 
+class HTTPError(Error):
+    def __init__(self, route, status, hint):
+        super().__init__(f"工坊 {route} HTTP {status}，{hint}")
+        self.status = status
+        self.rejected = status in (400, 401, 403, 404, 409, 413, 422, 429, 507)
+
+
 def uid(value):
     if not isinstance(value, str) or not re.fullmatch("[a-f0-9]{32}", value):
         raise Error("H3 返回了无效的 ID")
@@ -76,7 +83,7 @@ def configuration():
 
 
 class Client:
-    """Only the three operations required for a submission handoff."""
+    """Whitelisted LAN endpoints for a receipt-only handoff."""
 
     def __init__(self, base, key):
         parsed = urlsplit(base.strip().rstrip("/"))
@@ -109,6 +116,8 @@ class Client:
             "videos": 202,
             "video-intakes": 202,
             "capabilities": 200,
+            "voices": 200,
+            "narrations": 202,
         }[route]
         headers = {"Authorization": "Bearer " + self._key}
         if body is not None:
@@ -127,17 +136,19 @@ class Client:
                 hint = {
                     401: "密钥无效",
                     403: "局域网访问被拒绝",
-                    409: "提交编号或项目冲突",
+                    409: "提交编号、项目或容量冲突",
+                    429: "队列已满，保留回执后单独续交",
+                    507: "工坊存储容量不足",
                     503: "服务或接口不可用",
                 }.get(response.status, "请核对地址、素材和参数")
-                if response.status in (400, 422):
+                if response.status in (400, 409, 422, 429):
                     try:
                         detail = json.loads(response.read(4096)).get("detail")
                         if isinstance(detail, str):
                             hint = detail.replace(self._key, "[已隐藏]")[:300]
                     except (ValueError, AttributeError):
                         pass
-                raise Error(f"工坊 {route} HTTP {response.status}，{hint}")
+                raise HTTPError(route, response.status, hint)
             data = json.load(response)
             if not isinstance(data, dict):
                 raise Error("工坊回执格式错误")
@@ -154,10 +165,43 @@ class Client:
     def features(self):
         data = self._call("capabilities")
         if data and (
-            data.get("api") != "v1" or not isinstance(data.get("features"), dict)
+            data.get("api") != "v1" or not isinstance(data.get("features", {}), dict)
         ):
             raise Error("能力声明无效")
-        return data.get("features", {})
+        features = dict(data.get("features", {}))
+        for k in ("voices", "native_voice_binding", "narrations"):
+            if k in data and k not in features and isinstance(data[k], bool):
+                features[k] = data[k]
+        return features
+
+    def voices(self):
+        voices = self._call("voices").get("voices")
+        if not isinstance(voices, list):
+            raise Error("声音角色列表无效")
+        result = []
+        for v in voices:
+            if (
+                not isinstance(v, dict)
+                or not all(
+                    isinstance(v.get(k), str) and v[k]
+                    for k in ("voice_id", "language", "name")
+                )
+                or type(v.get("voice_version")) is not int
+                or v["voice_version"] < 1
+                or not all(type(v.get(k)) is bool for k in ("native", "narration"))
+            ):
+                raise Error("声音角色格式无效")
+            keys = (
+                "voice_id",
+                "name",
+                "language",
+                "voice_version",
+                "native",
+                "narration",
+                "accent",
+            )
+            result.append({k: v[k] for k in keys if k in v})
+        return result
 
     def upload(self, path, name, checksum, category="object", project="", key=None):
         import hashlib
