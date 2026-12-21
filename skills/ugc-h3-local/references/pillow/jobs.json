@@ -1,0 +1,38 @@
+[
+  {
+    "id": "S01",
+    "image": "S01.png",
+    "duration": 10,
+    "shot_meta": {
+      "client_shot_id": "S01",
+      "sku": "GRAY-48x32",
+      "creator_id": "demo-host",
+      "language": "vi",
+      "dialogue": "Bạn có bao giờ muốn mang theo một chiếc gối khi đi du lịch mà lại sợ chiếm quá nhiều chỗ không? Nhìn này, chỉ cần dùng tay nhấn vào đây vài lần là được.",
+      "voice_intent": "越南语真人对镜口播"
+    },
+    "shot_name": "01 行李空间与按压演示",
+    "resolution": 480,
+    "sampling_mode": "turbo8",
+    "audio": false,
+    "prompt": "竖屏手机固定机位，窗边自然光，首帧同一位成年美国女性，雀斑、发髻、金耳圈、藏蓝短袖不变。面对镜头自然说越南语，口型跟随唯一参考音频，嘴部清晰可见，轻微眨眼。单一连续镜头，无字幕，无旁人，无音乐，不添加道具。"
+  },
+  {
+    "id": "S02",
+    "image": "S02.png",
+    "duration": 10,
+    "shot_meta": {
+      "client_shot_id": "S02",
+      "sku": "GRAY-48x32",
+      "creator_id": "demo-host",
+      "language": "vi",
+      "dialogue": "Đây là chiếc gối sau khi bơm căng. Mình thích nhất là không cần mang theo bơm riêng. Khi không dùng, bạn có thể gấp gọn lại. Bạn có muốn mang theo khi đi du lịch không?",
+      "voice_intent": "越南语真人对镜口播"
+    },
+    "shot_name": "02 充气展示与旅行提问",
+    "resolution": 480,
+    "sampling_mode": "turbo8",
+    "audio": false,
+    "prompt": "竖屏手机固定机位，窗边自然光，首帧同一位成年美国女性，雀斑、发髻、金耳圈、藏蓝短袖不变。面对镜头自然说越南语，口型跟随唯一参考音频，嘴部清晰可见，轻微眨眼。单一连续镜头，无字幕，无旁人，无音乐，不添加道具。"
+  }
+]

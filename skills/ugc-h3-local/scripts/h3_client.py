@@ -116,11 +116,13 @@ class Client:
             "videos": 202,
             "video-intakes": 202,
             "ugc-intakes": 202,
+            "ugc-intakes/": 200,
+            "ugc-quality/": 200,
             "capabilities": 200,
             "voices": 200,
             "narrations": 202,
             "dialogue": 200,
-        }[route]
+        }[route.split("/")[0] + ("/" if "/" in route else "")]
         headers = {"Authorization": "Bearer " + self._key}
         if body is not None:
             headers["Content-Type"] = content_type
@@ -157,6 +159,12 @@ class Client:
             return data
         finally:
             conn.close()
+
+    def intake_status(self, identity):
+        return self._call("ugc-intakes/" + uid(identity))
+
+    def quality(self, identity):
+        return self._call("ugc-quality/" + uid(identity))
 
     def ready(self):
         info = self._call("health")

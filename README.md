@@ -1,6 +1,6 @@
 # UGC Skills · H3 局域网分镜推送与 Muse
 
-[使用流程与四个实战案例](skills/ugc-h3-local/references/workflow.md) · [双镜 768P 示例清单](skills/ugc-h3-local/references/example-jobs.json)
+**[其他设备安装与使用教程](skills/ugc-h3-local/references/start.md)** · [20 秒充气枕模板](skills/ugc-h3-local/references/pillow.md) · [使用流程与四个实战案例](skills/ugc-h3-local/references/workflow.md) · [双镜 768P 示例清单](skills/ugc-h3-local/references/example-jobs.json)
 
 [ugc-h3-local](skills/ugc-h3-local/SKILL.md) 让 Codex 拆解目标视频、查看关键帧、编写每镜提示词，然后通过局域网视频 API v1 把选定的参考图和提示词推送到本地影音工坊的同一个 MiniMax H3 项目。**收到全部任务回执后，Codex 结束工作。** 用户登录工坊查看进度、挑选镜头并处理成片。
 

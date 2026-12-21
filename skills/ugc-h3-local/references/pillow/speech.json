@@ -1,0 +1,34 @@
+{
+  "speech": {
+    "language": "vi",
+    "mode": "native",
+    "voice_id": "YOUR_APPROVED_VOICE_ID",
+    "voice_version": 1,
+    "allow_reference": true,
+    "per_line": true
+  },
+  "lines": [
+    {
+      "id": "L01",
+      "text": "Bạn có bao giờ muốn mang theo một chiếc gối khi đi du lịch mà lại sợ chiếm quá nhiều chỗ không? Nhìn này, chỉ cần dùng tay nhấn vào đây vài lần là được."
+    },
+    {
+      "id": "L02",
+      "text": "Đây là chiếc gối sau khi bơm căng. Mình thích nhất là không cần mang theo bơm riêng. Khi không dùng, bạn có thể gấp gọn lại. Bạn có muốn mang theo khi đi du lịch không?"
+    }
+  ],
+  "shot_speech": [
+    {
+      "shot": "S01",
+      "line_ids": [
+        "L01"
+      ]
+    },
+    {
+      "shot": "S02",
+      "line_ids": [
+        "L02"
+      ]
+    }
+  ]
+}
