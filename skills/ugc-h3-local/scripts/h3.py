@@ -150,7 +150,7 @@ def shot(row):
         raise Error(f"{name} 采样仅支持 {samples}，audio 必须为布尔值")
     for key, choices in [
         ("duration", range(1, 11)),
-        ("resolution", (320, 480, 720, 1080)),
+        ("resolution", (320, 480, 720, 768, 1080)),
         ("seed", range(2**31)),
     ]:
         if key in row:

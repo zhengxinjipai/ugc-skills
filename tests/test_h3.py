@@ -112,6 +112,11 @@ class H3Test(unittest.TestCase):
         self.file.write_text(json.dumps(rows or [self.row]))
         self.invoke("--submit")
 
+    def test_native_768(self):
+        self.submit(dict(self.row, resolution=768))
+        body = json.loads(next(iter(self.server.requests.values())))
+        self.assertEqual(body["resolution"], 768)
+
     def test_candidates_and_retake(self):
         self.submit(dict(self.row, count=2))
         rec = json.loads(h3.STATE.read_text())["shots"]["B01"]

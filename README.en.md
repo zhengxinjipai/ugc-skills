@@ -1,5 +1,7 @@
 # UGC Skills · H3 LAN handoff and Muse
 
+[LAN setup and 768p walkthrough (Chinese)](skills/ugc-h3-local/references/lan.md) · Both standard shots and managed 4E requests accept integer resolution 768.
+
 [ugc-h3-local](skills/ugc-h3-local/SKILL.md) detects cuts in a target video, extracts local reference frames and lets Codex write shot-specific prompts. It submits selected images and prompts to one MiniMax H3 Studio project over the LAN v1 API. Codex stops at the submission receipts. Open Studio to monitor jobs and review output.
 
 [Voice plans](skills/ugc-h3-local/references/speech.md) bind an approved Studio voice version to native dialogue or separate narration. Use `h3.py --voices` to list available roles. Narration-only edits reuse the existing video shots.

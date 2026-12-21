@@ -54,7 +54,7 @@ def compile_batch(jobs, speech, recipe, existing):
             type(seed) != int
             or seed not in range(2**31)
             or type(resolution) != int
-            or resolution not in (320, 480, 720, 1080)
+            or resolution not in (320, 480, 720, 768, 1080)
         ):
             raise Error("分辨率或种子无效")
         box = item.get("box")

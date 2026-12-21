@@ -8,6 +8,14 @@ import production_plan as pp
 
 
 class Managed(unittest.TestCase):
+    def test_768_override(self):
+        params = dict(count=1, resolution=320, prompt="pan", duration=5, shot_name="open")
+        voice = dict(_per_line=True, shot_meta=dict(dialogue="Xin chào"), voice_binding={})
+        with patch.object(pp.speech_plan, "compile_plan", return_value=([("A", voice)], [])):
+            batch = pp.compile_batch([("A", params, [("pic", "abcdef0")], None)], {},
+                                     dict(resolution=768, shots={"A": {}}), {})
+        self.assertEqual(batch[0][1]["resolution"], 768)
+
     def test_receipt_and_offline_replay(self):
         client = Mock(base="local")
         client.features.return_value = {"production": True}

@@ -4,6 +4,10 @@
 
 [新项目流程](skills/ugc-h3-local/references/creative.md) 支持本地 CPU 语音转写、ChatGPT 逐镜重绘审核、商品替换、原生换人、多候选和可选托管。新流程需 Pillow。
 
+## 局域网设备快速上手
+
+[安装、连接、768P 分镜示例和故障排查](skills/ugc-h3-local/references/lan.md) · 每台电脑单独配置密钥，服务器统一生成和排队。普通分镜和 4E 托管都支持 768P。
+
 ## 仅安装 H3 技能
 
 [固定音色与独立配音](skills/ugc-h3-local/references/speech.md) 支持同一角色跨镜头原生对白、混合旁白与单独续交声音任务。用 `h3.py --voices` 查看工坊开放的声音版本。旧版无声清单继续可用。
