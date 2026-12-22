@@ -1,0 +1,59 @@
+# Windows 11 直连影像工坊
+
+只需已有的 Codex 和 Windows 自带的 Windows PowerShell 5.1。不要安装 WSL、Linux、Python、Node.js、FFmpeg 或其他运行环境。无需管理员权限。
+
+## 首次安装
+
+1. 解压共享包，或在 GitHub 仓库下载 ZIP 后解压，从 skills 目录取出 ugc-h3-local。
+2. 在文件资源管理器地址栏输入 `%USERPROFILE%\.agents\skills`。若不存在就创建目录。把整个 ugc-h3-local 文件夹复制进去，确保路径为 `%USERPROFILE%\.agents\skills\ugc-h3-local\SKILL.md`。更新时先将旧目录移到 skills 外备份。也可让 Codex 在解压目录中完成这一步。
+3. 在 Windows PowerShell 里执行以下命令。地址为本局域网示例，若工坊迁移请改成管理员确认的地址。密钥在提示时输入，不发给 Codex。仅在可信内网使用 HTTP。
+
+```powershell
+$H = "$HOME\.agents\skills\ugc-h3-local\scripts\h3-win.ps1"
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Configure -Base http://192.168.1.23:8790/api/v1
+```
+
+显示 OK 后重新打开 Codex 会话。凭据由 Windows 当前用户加密保存到 %LOCALAPPDATA%\ugc-h3-local\studio.xml，不随共享包分发。换用户、换电脑或更换密钥后重新配置。如果 Windows 标记下载的脚本，确认来源和内容后在文件属性里解除该文件的锁定。不要更改系统执行策略，组织策略禁止脚本时联系管理员。
+
+## 日常指令
+
+> 使用 $ugc-h3-local，按 Win11 原生方式检查连接和可用音色，不提交。
+
+> 使用 $ugc-h3-local，用当前目录 product.jpg 和 detail.jpg 做两个竖屏无声镜头，分别 4 秒和 3 秒，768P，每镜一个候选，提交到工坊「随行杯 A」，收到回执后停止。
+
+> 使用 $ugc-h3-local，按内置充气枕案例制作两个 10 秒越南语口播镜头，480P，同一授权女声，开启修复音轨。先列出两张图和台词，确认后托管。
+
+> 使用 $ugc-h3-local，读取当前 Windows 项目的托管状态和质检，列出待复核原因，不重交。
+
+## 给 Codex 的执行步骤
+
+使用本技能所在目录的 scripts\h3-win.ps1。以下示例适用于默认安装位置。每个新项目使用独立文件夹，在制作目录运行，所有 JSON 用 UTF-8 保存。每次开新终端重新定义 $H。若用户只要求检查，停在 Check。只有用户授权提交才运行 Submit。
+
+```powershell
+$H = "$HOME\.agents\skills\ugc-h3-local\scripts\h3-win.ps1"
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Doctor
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Voices
+```
+
+**无声图生视频** 参考 [jobs.json 示例](example-jobs.json)，仅使用 jobs.json，每镜一张本目录 PNG、JPEG 或 WebP，id 为 S01 等，提示词内联，3–10 秒，9:16，turbo8，audio=false，count=1。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Check
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Submit -Project "随行杯 A"
+```
+
+**越南语固定口播** 复制 references\pillow 的三个 JSON 到新目录，放入审核后的 S01.png、S02.png。用 Voices 确认双用途越南语 VieNeu 角色，替换 speech.json 的 voice_id 和 voice_version。每镜一条台词，动作写在 recipe.json，策略仅 audio_led。改变商品时同步修改三份文件，台词以 speech.json 为准。两个命令均加 -Speech。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Check -Speech
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Submit -Speech -Project "充气枕 A"
+```
+
+**查单和断线续交** 仅用户要求时执行 Status 或 Quality。普通任务显示提交回执，4E 查询最新托管状态和质检。accepted 只表示受理，后续进度在工坊批量任务查看。修复音轨与原片共用画面，支持同步对比。若传输中断，保留 .ugc-h3\windows.json 与原素材，原样重跑同一 Submit 命令。一次只由一个客户端操作。已改稿请另建目录，仅提交需重拍的镜头。Windows 回执与 Python 版不混用。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Status
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Quality
+```
+
+参考视频优先由 Codex 已有的视频理解能力分析，参考图使用已有图片或 ChatGPT 生图。若客户端无法读取视频，请提供关键帧。当前 Windows 原生入口只覆盖以上两种提交模式，不执行 Python 拆镜、独立配音、原生换人或本地合成。禁止无提示改为无声。

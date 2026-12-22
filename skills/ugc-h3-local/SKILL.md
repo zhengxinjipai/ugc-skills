@@ -1,9 +1,11 @@
 ---
 name: ugc-h3-local
-description: 用 Codex 拆解目标视频的镜头，为每镜编写提示词并选取商品参考图，通过局域网 API v1 推送到本地影音工坊 MiniMax H3 的同一个项目。适用于 UGC 带货分镜、固定音色、原生口播、独立配音、局域网批量提交和中断续交。支持局域网安装教程、案例与按需查询 4E 托管质检。提交时收到回执即结束，用户在工坊看进度和效果。指定 Muse 时用原版 muse-ugc-video。
+description: 支持 Windows 11 自带 PowerShell 直连工坊和免依赖安装。用 Codex 拆解目标视频的镜头，为每镜编写提示词并选取商品参考图，通过局域网 API v1 推送到本地影音工坊 MiniMax H3 的同一个项目。适用于 UGC 带货分镜、固定音色、原生口播、独立配音、局域网批量提交和中断续交。支持局域网安装教程、案例与按需查询 4E 托管质检。提交时收到回执即结束，用户在工坊看进度和效果。指定 Muse 时用原版 muse-ugc-video。
 ---
 
 # 向工坊推送 H3 分镜
+
+**Windows 11 请直接使用[原生安装与调用教程](references/windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
 
 **[其他设备安装与使用教程](references/start.md)** · [20 秒充气枕模板](references/pillow.md) · [使用流程与四个实战案例](references/workflow.md) · [双镜 768P 示例清单](references/example-jobs.json)
 

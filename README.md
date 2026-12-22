@@ -1,5 +1,7 @@
 # UGC Skills · H3 局域网分镜推送与 Muse
 
+**Windows 11 请直接使用[原生安装与调用教程](skills/ugc-h3-local/references/windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
+
 **[其他设备安装与使用教程](skills/ugc-h3-local/references/start.md)** · [20 秒充气枕模板](skills/ugc-h3-local/references/pillow.md) · [使用流程与四个实战案例](skills/ugc-h3-local/references/workflow.md) · [双镜 768P 示例清单](skills/ugc-h3-local/references/example-jobs.json)
 
 [ugc-h3-local](skills/ugc-h3-local/SKILL.md) 让 Codex 拆解目标视频、查看关键帧、编写每镜提示词，然后通过局域网视频 API v1 把选定的参考图和提示词推送到本地影音工坊的同一个 MiniMax H3 项目。**收到全部任务回执后，Codex 结束工作。** 用户登录工坊查看进度、挑选镜头并处理成片。
@@ -10,7 +12,7 @@
 
 [安装、连接、768P 分镜示例和故障排查](skills/ugc-h3-local/references/lan.md) · 每台电脑单独配置密钥，服务器统一生成和排队。普通分镜和 4E 托管都支持 768P。
 
-## 仅安装 H3 技能
+## macOS 和 Linux 仅安装 H3 技能
 
 [固定音色与独立配音](skills/ugc-h3-local/references/speech.md) 支持同一角色跨镜头原生对白、混合旁白与单独续交声音任务。用 `h3.py --voices` 查看工坊开放的声音版本。旧版无声清单继续可用。
 

@@ -1,10 +1,12 @@
 # 在另一台电脑上使用 H3 工坊
 
+**Windows 11 请直接使用[原生安装与调用教程](windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
+
 [设备安装与 1.50.1 双版本选片](start.md) · [充气枕实测模板](pillow.md)
 
 [使用流程与四个实战案例](workflow.md) · [双镜 768P 示例清单](example-jobs.json)
 
-客户端负责拆镜、提示词和投递，服务器负责生成。每台设备只需安装配置一次。客户端支持 macOS、Linux，Windows 请在装有 Codex 的 WSL 环境执行。纯云端运行环境必须能访问工坊内网。
+客户端负责拆镜、提示词和投递，服务器负责生成。每台设备只需安装配置一次。客户端支持 macOS、Linux，Windows 请按上面的原生教程执行。纯云端运行环境必须能访问工坊内网。
 
 ## 1　准备
 

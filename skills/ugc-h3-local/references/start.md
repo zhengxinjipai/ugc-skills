@@ -1,10 +1,12 @@
 # 在其他电脑上使用 H3 · 从安装到选片
 
+**Windows 11 请直接使用[原生安装与调用教程](windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
+
 只想试用时，先做第 1、2 步，再复制第 3 步的第一条指令。日常使用从第 3 步开始。客户端负责看素材、写分镜和上传，GPU 任务留在工坊。建议工坊 1.50.1 或更高版本，双版本卡片需要工坊端支持。
 
 ## 1　每台电脑安装一次
 
-在能访问工坊的 macOS、Linux 或 Windows 的 WSL 里执行。Codex 和脚本应在同一用户、同一环境运行。先安装 Python 3.9+。参考视频拆镜需要 FFmpeg、FFprobe，图片处理需要 Pillow。
+在能访问工坊的 macOS 或 Linux 里执行。Codex 和脚本应在同一用户、同一环境运行。先安装 Python 3.9+。参考视频拆镜需要 FFmpeg、FFprobe，图片处理需要 Pillow。
 
 - 收到局域网 ZIP 包时，解压，在有 install.sh 的目录打开终端，执行 `bash install.sh`。按提示配置后跳至第 3 步。只安装本技能，旧版本备份到 `~/.local/share/ugc-h3-backups/`。
 - 从 GitHub 安装或更新时，先安装 Node.js，执行下面的命令，选择 Codex。更新后地址未变可只运行自检。
@@ -13,7 +15,7 @@
 npx skills add zhengxinjipai/ugc-skills -g --skill ugc-h3-local
 ```
 
-缺少依赖时，macOS 可运行 `brew install python ffmpeg`，Ubuntu 或 WSL 可运行 `sudo apt install python3 python3-venv ffmpeg`。推荐独立环境，后续终端重新打开时再执行第二行。
+缺少依赖时，macOS 可运行 `brew install python ffmpeg`，Ubuntu 可运行 `sudo apt install python3 python3-venv ffmpeg`。推荐独立环境，后续终端重新打开时再执行第二行。
 
 ```sh
 python3 -m venv "$HOME/.venvs/ugc-h3"
