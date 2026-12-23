@@ -4,9 +4,25 @@
 
 **[其他设备安装与使用教程](skills/ugc-h3-local/references/start.md)** · [20 秒充气枕模板](skills/ugc-h3-local/references/pillow.md) · [使用流程与四个实战案例](skills/ugc-h3-local/references/workflow.md) · [双镜 768P 示例清单](skills/ugc-h3-local/references/example-jobs.json)
 
-[ugc-h3-local](skills/ugc-h3-local/SKILL.md) 让 Codex 拆解目标视频、查看关键帧、编写每镜提示词，然后通过局域网视频 API v1 把选定的参考图和提示词推送到本地影音工坊的同一个 MiniMax H3 项目。**收到全部任务回执后，Codex 结束工作。** 用户登录工坊查看进度、挑选镜头并处理成片。
+[ugc-h3-local](skills/ugc-h3-local/SKILL.md) 让 Codex 拆解目标视频、查看关键帧、确认说话人与音色、编写每镜提示词，然后通过局域网视频 API v1 把选定的参考图和提示词推送到本地影音工坊的同一个 MiniMax H3 项目。**收到全部任务回执后，Codex 结束工作。** 用户登录工坊查看进度、挑选镜头并处理成片。
 
 [新项目流程](skills/ugc-h3-local/references/creative.md) 支持本地 CPU 语音转写、ChatGPT 逐镜重绘审核、商品替换、原生换人、多候选和可选托管。新流程需 Pillow。
+
+## 拆完镜头，怎样选声音？
+
+把目标视频和商品图放在同一个制作目录，在 Codex 中发送下面这段话。
+
+> 使用 $ugc-h3-local，分析 reference.mp4，按镜号列出时间、动作、说话人、口播和旁白。保留 product.png 上的商品细节。拆镜后先让我选声，等我确认分镜和声音计划再提交。
+
+| 在 Codex 里选择 | 接下来怎么做 |
+|---|---|
+| 导入声音参考文件 | 提供一段有使用权的 2–15 秒单人干声。导入工坊素材库后，由服务器本机发布为授权角色。 |
+| 手动选择固定音色 | 从工坊开放的角色列表按编号选。确认语言、口音、版本和可用用途，同一说话人跨镜复用同一版本。 |
+| 本次不加人声 | 跳过角色绑定与配音。要保留环境声或全片静音，请说明。 |
+
+这是 Codex 对话中的选项。单独运行拆镜脚本只会生成分析文件。已指定音色、明确无声或断线续交时无需重新选择。[导入与授权步骤](skills/ugc-h3-local/references/speech.md) · [可复制的对话案例](skills/ugc-h3-local/references/workflow.md)
+
+**找不到素材库里的音色？** 局域网只能列出已发布且开放的角色。VieNeu V4 云端试听列表与 UGC 角色列表分开管理。选声不会自动调用付费合成。
 
 ## 局域网设备快速上手
 
@@ -22,7 +38,7 @@ npx skills add zhengxinjipai/ugc-skills -g --skill ugc-h3-local
 
 工坊服务器需启用局域网视频 API v1。调用端需 Python 3.9+，自动拆镜另需 FFmpeg、FFprobe。按照[配置与清单手册](skills/ugc-h3-local/references/run.md) 在终端设置地址和密钥。HTTP 仅限可信内网。原有两个 Skill 和 Muse 补丁保持原样。
 
-> 使用 $ugc-h3-local，拆解我提供的目标视频，逐镜选取参考图并写提示词。以「随行杯 · A」为项目名提交给工坊，返回项目名和提交回执即可。
+> 使用 $ugc-h3-local，拆解我提供的目标视频，先让我选声，再逐镜选取参考图并写提示词。经我确认后以「随行杯 · A」为项目名提交给工坊，返回项目名和提交回执即可。
 
 [拍摄提示词](skills/ugc-h3-local/references/shooting.md) · [局域网接口、自动切镜与续交](skills/ugc-h3-local/references/run.md)
 

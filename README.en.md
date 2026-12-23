@@ -1,5 +1,21 @@
 # UGC Skills · H3 LAN handoff and Muse
 
+[中文](README.md) · [Windows 11 setup](skills/ugc-h3-local/references/windows.md) · [macOS and Linux setup](skills/ugc-h3-local/references/start.md) · [Examples](skills/ugc-h3-local/references/workflow.md) (guides in Chinese)
+
+## Choose a voice after shot analysis
+
+> Use $ugc-h3-local to break down reference.mp4. Show the timing, product actions, speakers and dialogue. Ask me to choose a voice before preparing the final shot plan. Wait for my approval before submitting.
+
+Codex asks in the conversation after checking the shots. Running the split script alone does not open a picker.
+
+1. **Import a reference recording.** Use 2–15 seconds of clean, authorized single-speaker audio. Import it into Studio’s audio library. On the server, open Model Settings → UGC Voice Roles and Permissions, select the recording, review its permitted uses and publish a role version.
+2. **Pick a fixed voice.** Choose a numbered role by language, accent, version and supported use. Reuse the same version for each speaker across shots. Only published roles are visible over the LAN. VieNeu V4 previews are separate and choosing a role does not trigger paid synthesis.
+3. **Skip speech.** Specify whether to keep ambient sound or mute the entire clip.
+
+A recording alone can guide native dialogue. Separate narration requires a configured synthesis voice. Managed 4E requires a compatible Vietnamese role enabled for both uses. Resume interrupted submissions from the original folder with the same voice plan and receipts.
+
+## Connect to Studio
+
 [LAN setup and 768p walkthrough (Chinese)](skills/ugc-h3-local/references/lan.md) · Both standard shots and managed 4E requests accept integer resolution 768.
 
 [ugc-h3-local](skills/ugc-h3-local/SKILL.md) detects cuts in a target video, extracts local reference frames and lets Codex write shot-specific prompts. It submits selected images and prompts to one MiniMax H3 Studio project over the LAN v1 API. Codex stops at the submission receipts. Open Studio to monitor jobs and review output.
@@ -10,7 +26,7 @@
 npx skills add zhengxinjipai/ugc-skills -g --skill ugc-h3-local
 ```
 
-Requires a Studio server with LAN video API v1, and a Mac or Linux client with Python 3.9+. Install FFmpeg and FFprobe for video splitting. Follow the [configuration guide](skills/ugc-h3-local/references/run.md) to save a private endpoint and key. Use HTTP only on a trusted LAN. Run `python3 -m unittest discover -s tests -v` for offline tests. Original Muse skills are unchanged.
+Enable LAN video API v1 in Studio. Windows 11 users can skip the shell command above and run the bundled h3-win.ps1 with Windows PowerShell. Use Voices to list roles. This client supports silent image shots and managed Vietnamese audio_led dialogue. For other workflows use macOS or Linux with Python 3.9+, Pillow, FFmpeg and FFprobe. Follow the [configuration guide](skills/ugc-h3-local/references/run.md) to save a private endpoint and key. Use HTTP only on a trusted LAN. Run `uv run --with pillow python -m unittest discover -s tests -v` for offline tests. Original Muse skills are unchanged.
 
 ---
 

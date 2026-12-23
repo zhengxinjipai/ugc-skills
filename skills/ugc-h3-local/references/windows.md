@@ -37,6 +37,12 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Doctor
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Voices
 ```
 
+**在 Codex 中手选声音**
+
+> 使用 $ugc-h3-local，分析目标视频后运行 Voices。用中文把越南语角色按编号列出，写明口音、版本和两种用途是否可用。等我选定后再准备清单，先不提交。
+
+Voices 只读查询。新录音按[服务器授权步骤](speech.md)发布后再运行 Voices。Windows 脚本的有声路线只支持具备双用途的越南语 4E 角色。只有 H3 录音参考时，可在工坊全参考中直接选音频，或改用 macOS、Linux 的普通原生口播流程。不要直接运行下面的无声示例替代口播。
+
 **无声图生视频** 参考 [jobs.json 示例](example-jobs.json)，仅使用 jobs.json，每镜一张本目录 PNG、JPEG 或 WebP，id 为 S01 等，提示词内联，3–10 秒，9:16，turbo8，audio=false，count=1。
 
 ```powershell
