@@ -2,6 +2,8 @@
 
 只需已有的 Codex 和 Windows 自带的 Windows PowerShell 5.1。不要安装 WSL、Linux、Python、Node.js、FFmpeg 或其他运行环境。无需管理员权限。
 
+**拆镜后先选声**。Codex 展示分析结果后，提示导入声音参考文件、手动选择素材库固定音色或本次不加人声。等用户选定再绑定各镜头。已指定音色或无声、仅做分析及续交时不重复询问。详见[声音选择流程](speech.md)。
+
 ## 首次安装
 
 1. 解压共享包，或在 GitHub 仓库下载 ZIP 后解压，从 skills 目录取出 ugc-h3-local。

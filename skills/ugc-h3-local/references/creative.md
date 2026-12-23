@@ -14,6 +14,8 @@ uv run --with pillow python "$S/prepare_video.py" /path/to/source.mp4 --preset b
 
 先看 analysis/contact-*.jpg、analysis/transcript.json、analysis/lines.json、shots.json。analysis/source-lines.json 按原片时间码保留识别台词，改写稿单独存入声音计划。核实真实切点、手部动作和卖点，疑难处补连续帧。跨镜台词按编号去重。把商品事实、不可改的结构和人物基准写入 brief.md。只给商品时直接创建 plan.json，shots 每项含 job、origin 和 masters，顶层设置 round 为空字符串、original_hashes 为空数组、replace_product 为实际需求。无须源时间码。
 
+**拆镜后先选声**。Codex 展示分析结果后，提示导入声音参考文件、手动选择素材库固定音色或本次不加人声。等用户选定再绑定各镜头。已指定音色或无声、仅做分析及续交时不重复询问。详见[声音选择流程](speech.md)。
+
 修改 plan.json 中各 shots 项。job 沿用清单格式，shot_meta 可填 client_shot_id、sku、creator_id、dialogue、language、line_ids、voice_intent、source_start_ms 和 source_end_ms。单独填写 shot_meta 不会触发口播或配音。涉及声音要求请使用[声音计划与投递手册](speech.md)，先确认 --voices 中的角色版本与用途。每镜单独写 prompts/S01.txt 等。图像提示词写静态构图，H3 提示词写动作、机位和结束状态。多参考按顺序说明角色，可给 categories 数组标明 character、object、scene。每次只核对发生变化的创意依赖。
 
 - economy 复用合格图片。balanced 默认每镜需生图时先做一张，重点镜可选两个视频候选。quality 可为重点镜比选两张图和 2–3 个候选。job.count 默认 1。预设由会话落实，不能自动增加费用。先给出预算，均衡模式每镜最多自动修一次，超预算保留待复核项。
