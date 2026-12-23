@@ -5,6 +5,8 @@ description: 支持 Windows 11 自带 PowerShell 直连工坊和免依赖安装�
 
 # 向工坊推送 H3 分镜
 
+Win11 按名称选音色时，先运行 `Voices -VoiceName "音色名称"`。完整名称优先，也支持唯一匹配的简称。口播检查和提交分别使用 `Check -Speech -VoiceName "音色名称"` 和 `Submit -Speech -VoiceName "音色名称" -Project "项目名"`，脚本从工坊读取角色编号和版本，可直接覆盖模板中的占位值。
+
 **Windows 11 请直接使用[原生安装与调用教程](references/windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
 
 **[其他设备安装与使用教程](references/start.md)** · [20 秒充气枕模板](references/pillow.md) · [使用流程与四个实战案例](references/workflow.md) · [双镜 768P 示例清单](references/example-jobs.json)

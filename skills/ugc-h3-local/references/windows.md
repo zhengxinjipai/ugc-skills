@@ -1,5 +1,7 @@
 # Windows 11 直连影像工坊
 
+Win11 按名称选音色时，先运行 `Voices -VoiceName "音色名称"`。完整名称优先，也支持唯一匹配的简称。口播检查和提交分别使用 `Check -Speech -VoiceName "音色名称"` 和 `Submit -Speech -VoiceName "音色名称" -Project "项目名"`，脚本从工坊读取角色编号和版本，可直接覆盖模板中的占位值。
+
 只需已有的 Codex 和 Windows 自带的 Windows PowerShell 5.1。不要安装 WSL、Linux、Python、Node.js、FFmpeg 或其他运行环境。无需管理员权限。
 
 **拆镜后先选声**。Codex 展示分析结果后，提示导入声音参考文件、手动选择素材库固定音色或本次不加人声。等用户选定再绑定各镜头。已指定音色或无声、仅做分析及续交时不重复询问。详见[声音选择流程](speech.md)。

@@ -4,6 +4,7 @@ param(
  [string]$Action='Doctor',
  [string]$Base='http://192.168.1.23:8790/api/v1',
  [string]$Project,
+ [string]$VoiceName,
  [switch]$Speech
 )
 $ErrorActionPreference='Stop'
@@ -23,7 +24,17 @@ function Api($route,$content=$null,$id='') {
   return ($txt|ConvertFrom-Json)
  }finally{$req.Dispose();if($res){$res.Dispose()}}
 }
-if($Action -ne 'Check'){
+function ResolveVoice([string]$name) {
+ $available=@((Api 'voices').voices)
+ $query=$name.Trim().Normalize()
+ $matches=@($available | Where-Object { $_.name.Trim().Normalize() -eq $query })
+ if(!$matches.Count){
+  $matches=@($available | Where-Object { $_.name.Normalize().IndexOf($query,[StringComparison]::OrdinalIgnoreCase) -ge 0 })
+ }
+ if($matches.Count -ne 1){throw "Expected one voice matching '$name'. Available: $($available.name -join ', ')"}
+ return $matches[0]
+}
+if($Action -ne 'Check' -or $VoiceName){
  if($Action -eq 'Configure'){
   if($env:OS -ne 'Windows_NT'){throw 'Configure requires Windows'}
   $secret=Read-Host 'Studio API key' -AsSecureString
@@ -47,7 +58,7 @@ if($Action -ne 'Check'){
   }
   "OK $Base";return
  }
- if($Action -eq 'Voices'){Api 'voices'|ConvertTo-Json -Depth 8;return}
+ if($Action -eq 'Voices'){if($VoiceName){ResolveVoice $VoiceName|ConvertTo-Json}else{Api 'voices'|ConvertTo-Json -Depth 8};return}
 }
 function ReadJson($f){Get-Content -LiteralPath $f -Encoding UTF8 -Raw|ConvertFrom-Json}
 $root=(Get-Location).Path
@@ -84,6 +95,12 @@ $jobs=@(ReadJson 'jobs.json')
 if(!$jobs.Count){throw 'Empty jobs'}
 if($Speech){
  $voice=ReadJson 'speech.json';$recipe=ReadJson 'recipe.json'
+ if($VoiceName){
+  $role=ResolveVoice $VoiceName
+  if($role.language -ne 'vi' -or !$role.native -or !$role.narration){throw 'Selected voice does not support Vietnamese native and narration'}
+  $voice.speech|Add-Member -Force NoteProperty voice_id $role.voice_id
+  $voice.speech|Add-Member -Force NoteProperty voice_version $role.voice_version
+ }
  if($voice.speech.voice_id -eq 'YOUR_APPROVED_VOICE_ID' -or !$voice.speech.voice_id -or $voice.speech.language -ne 'vi' -or $voice.speech.mode -ne 'native' -or !$voice.speech.per_line -or $recipe.strategies.Count -ne 1 -or $recipe.strategies[0] -ne 'audio_led'){throw 'Expected approved Vietnamese 4E audio_led role'}
 }elseif(Test-Path 'speech.json'){throw 'Speech plan found. Use -Speech'}
 $seen=@{}
