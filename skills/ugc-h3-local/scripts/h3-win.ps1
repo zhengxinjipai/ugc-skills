@@ -1,6 +1,6 @@
 #requires -Version 5.1
 param(
- [ValidateSet('Configure','Doctor','Voices','Check','Submit','Status','Quality')]
+ [ValidateSet('Configure','Doctor','Voices','V4Voices','Check','Submit','Status','Quality')]
  [string]$Action='Doctor',
  [string]$Base='http://192.168.1.23:8790/api/v1',
  [string]$Project,
@@ -57,6 +57,22 @@ if($Action -ne 'Check' -or $VoiceName){
    [pscustomobject]@{Base=$Base;Secret=$secret}|Export-Clixml -LiteralPath $config
   }
   "OK $Base";return
+ }
+ if($Action -eq 'V4Voices'){
+  $aliases=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../references/v4-aliases.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+  $origin=([uri]$Base).GetLeftPart([UriPartial]::Authority)
+  $catalog=$client.GetStringAsync("$origin/api/vieneu-v4/catalog").GetAwaiter().GetResult() | ConvertFrom-Json
+  $q=([string]$VoiceName).Trim()
+  $rows=@(foreach($v in $catalog.voices){
+   $alias=[string]$aliases.($v.id)
+   if(!$q -or "$alias $($v.name) $($v.id)".IndexOf($q,[StringComparison]::OrdinalIgnoreCase) -ge 0){
+    [pscustomobject]@{alias=$alias;name=$v.name;v4_id=$v.id;gender=$v.gender;region=$v.region;style=$v.style;preview=if($v.preview_url){"$origin/api/vieneu-v4/samples/$($v.id)"}}
+   }
+  })
+  $exact=@($rows|Where-Object {$_.alias -eq $q -or $_.name -eq $q -or $_.v4_id -eq $q})
+  if($q -and $exact.Count){$rows=$exact}
+  @{source='V4';samples=$rows}|ConvertTo-Json -Depth 5
+  return
  }
  if($Action -eq 'Voices'){if($VoiceName){ResolveVoice $VoiceName|ConvertTo-Json}else{Api 'voices'|ConvertTo-Json -Depth 8};return}
 }

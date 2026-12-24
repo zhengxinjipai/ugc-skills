@@ -2,6 +2,10 @@
 
 [中文](README.md) · [Windows 11 setup](skills/ugc-h3-local/references/windows.md) · [macOS and Linux setup](skills/ugc-h3-local/references/start.md) · [Examples](skills/ugc-h3-local/references/workflow.md) (guides in Chinese)
 
+## VieNeu V4 voice lookup
+
+The skill includes 670 Vietnamese display names. Try `--v4-voices "缘河眉"` on macOS/Linux or `V4Voices -VoiceName "缘河眉"` on Windows. Confirm the matching role in Studio with `--voices` or `Voices`. A published H3 reference can guide native speech. Managed 4E requires a separate compatible synthesis configuration. The index contains no recordings or credentials.
+
 ## Choose a voice after shot analysis
 
 > Use $ugc-h3-local to break down reference.mp4. Show the timing, product actions, speakers and dialogue. Ask me to choose a voice before preparing the final shot plan. Wait for my approval before submitting.

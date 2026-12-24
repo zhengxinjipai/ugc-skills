@@ -593,6 +593,7 @@ def main():
     parser.add_argument(
         "--no-wait", action="store_true", help=argparse.SUPPRESS
     )  # old CLI compatibility
+    parser.add_argument("--v4-voices", nargs="?", const="", help="按中文名、原名或编号查 V4 样音")
     args = parser.parse_args()
     if args.init:
         return initialize()
@@ -604,6 +605,33 @@ def main():
         return configure(args.configure)
     if args.doctor:
         return Client(*configuration()).ready()
+    if args.v4_voices is not None:
+        client = Client(*configuration())
+        aliases = json.loads((Path(__file__).resolve().parents[1] / "references/v4-aliases.json").read_text(encoding="utf-8"))
+        conn = http.client.HTTPConnection(client.host, client.port, timeout=15)
+        try:
+            conn.request("GET", "/api/vieneu-v4/catalog")
+            resp = conn.getresponse()
+            if resp.status != 200:
+                raise Error(f"V4 目录读取失败 HTTP {resp.status}")
+            catalog = json.loads(resp.read())["voices"]
+        finally:
+            conn.close()
+        query = args.v4_voices.strip().casefold()
+        hits, exact = [], []
+        for v in catalog:
+            identity = v["id"]
+            alias = aliases.get(identity, "")
+            keys = [x.casefold() for x in (identity, alias, v["name"])]
+            if any(query in x for x in keys):
+                row = dict(alias=alias, name=v["name"], v4_id=identity, gender=v["gender"],
+                           region=v["region"], style=v["style"],
+                           preview=client.origin+"/api/vieneu-v4/samples/"+identity if v.get("preview_url") else None)
+                hits.append(row)
+                if query and query in keys:
+                    exact.append(row)
+        print(json.dumps(dict(source="V4", samples=exact or hits), ensure_ascii=False, indent=2))
+        return
     if args.voices:
         client = Client(*configuration())
         if not client.features().get("voices"):

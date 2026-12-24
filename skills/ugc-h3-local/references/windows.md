@@ -1,6 +1,15 @@
 # Windows 11 直连影像工坊
 
-Win11 按名称选音色时，先运行 `Voices -VoiceName "音色名称"`。完整名称优先，也支持唯一匹配的简称。口播检查和提交分别使用 `Check -Speech -VoiceName "音色名称"` 和 `Submit -Speech -VoiceName "音色名称" -Project "项目名"`，脚本从工坊读取角色编号和版本，可直接覆盖模板中的占位值。
+### 在 Codex 定位 VieNeu V4 音色
+
+用户说「缘河眉」时，先查 V4 样音，再单独查询已授权的 UGC 角色。macOS/Linux 用 `python3 "$S/h3.py" --v4-voices "缘河眉"`，Windows 用 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H V4Voices -VoiceName "缘河眉"`。去掉查询词可列出全部样音，Windows 同时去掉 -VoiceName。查询只读，不消耗配音额度。
+
+本技能内置 670 个 V4 中文音色名。拆镜后提供按中文名、越南语原名或编号搜索的选项。用户选定后，用中文别名精确匹配当前工坊的已发布角色（Python 用 --voices，Windows 用 Voices -VoiceName）。核对语言为 vi、native 可用、版本唯一且来源相符，再将角色的 voice_id、voice_version 写入声音计划，同一说话人跨镜复用。已发布的音色无需重复导入或授权。多个版本请用户选择，找不到时保留草稿。仅支持 native 时使用普通 H3 全参考口播，关闭 per_line，跳过 4E。Windows 原生脚本可查找这类角色，投递用工坊全参考界面或 macOS/Linux 普通口播流程。
+
+示例匹配为「缘河眉 · Duyên Hà My · duyen-ha-my」。返回中文名、原名、口音、音色特点和局域网试听链接。出现多个匹配时请用户试听选择。V4 编号不能直接填入 voice_id。若尚未发布角色，可在工坊全参考中添加该样音，再由服务器本机核对授权并发布 H3 参考角色。仅有样音不能直接用于 4E。
+
+
+Win11 按名称选音色时，先运行 `Voices -VoiceName "音色名称"`。完整名称优先，也支持唯一匹配的简称。仅已确认同时支持 native 与 narration 的越南语 4E 角色才可使用 `Check -Speech -VoiceName "音色名称"` 和 `Submit -Speech -VoiceName "音色名称" -Project "项目名"`，脚本从工坊读取角色编号和版本，可直接覆盖模板中的占位值。
 
 只需已有的 Codex 和 Windows 自带的 Windows PowerShell 5.1。不要安装 WSL、Linux、Python、Node.js、FFmpeg 或其他运行环境。无需管理员权限。
 

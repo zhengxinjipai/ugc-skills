@@ -8,6 +8,14 @@
 
 [新项目流程](skills/ugc-h3-local/references/creative.md) 支持本地 CPU 语音转写、ChatGPT 逐镜重绘审核、商品替换、原生换人、多候选和可选托管。新流程需 Pillow。
 
+## VieNeu V4 越南语选声
+
+内置 [670 个中文音色名](skills/ugc-h3-local/references/v4-aliases.json)，支持按中文名、越南语原名或官方编号查询。可用权限取决于所连接工坊发布的角色版本。安装时复制完整技能目录，保留 references 文件夹。
+
+> 使用 $ugc-h3-local，拆镜后查找「缘河眉」，给我试听链接。核对工坊中同名的越南语角色，用于所有主持人口播镜头。先列出镜号和绑定版本，等我确认。
+
+[查询、角色绑定与 4E 限制](skills/ugc-h3-local/references/speech.md)
+
 ## 拆完镜头，怎样选声音？
 
 把目标视频和商品图放在同一个制作目录，在 Codex 中发送下面这段话。
@@ -22,7 +30,7 @@
 
 这是 Codex 对话中的选项。单独运行拆镜脚本只会生成分析文件。已指定音色、明确无声或断线续交时无需重新选择。[导入与授权步骤](skills/ugc-h3-local/references/speech.md) · [可复制的对话案例](skills/ugc-h3-local/references/workflow.md)
 
-**找不到素材库里的音色？** 局域网只能列出已发布且开放的角色。VieNeu V4 云端试听列表与 UGC 角色列表分开管理。选声不会自动调用付费合成。
+**找不到素材库里的音色？** 局域网角色列表只显示已发布且开放的角色。VieNeu V4 云端试听列表与 UGC 角色列表分开管理。选声不会自动调用付费合成。
 
 ## 局域网设备快速上手
 

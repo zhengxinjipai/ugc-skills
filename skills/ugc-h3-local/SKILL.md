@@ -5,7 +5,11 @@ description: 支持 Windows 11 自带 PowerShell 直连工坊和免依赖安装�
 
 # 向工坊推送 H3 分镜
 
-Win11 按名称选音色时，先运行 `Voices -VoiceName "音色名称"`。完整名称优先，也支持唯一匹配的简称。口播检查和提交分别使用 `Check -Speech -VoiceName "音色名称"` 和 `Submit -Speech -VoiceName "音色名称" -Project "项目名"`，脚本从工坊读取角色编号和版本，可直接覆盖模板中的占位值。
+手动选声时在 Codex 同时提供「已授权固定角色」和「VieNeu V4 越南语样音」入口。用户指定 V4 或中文音色名时，必须按[音色定位](references/speech.md)查询样音目录；不能仅凭 Voices 为空就判断音色不存在。只要求定位时不导入、不提交。
+
+本技能内置 670 个 V4 中文音色名。拆镜后提供按中文名、越南语原名或编号搜索的选项。用户选定后，用中文别名精确匹配当前工坊的已发布角色（Python 用 --voices，Windows 用 Voices -VoiceName）。核对语言为 vi、native 可用、版本唯一且来源相符，再将角色的 voice_id、voice_version 写入声音计划，同一说话人跨镜复用。已发布的音色无需重复导入或授权。多个版本请用户选择，找不到时保留草稿。仅支持 native 时使用普通 H3 全参考口播，关闭 per_line，跳过 4E。Windows 原生脚本可查找这类角色，投递用工坊全参考界面或 macOS/Linux 普通口播流程。
+
+Win11 按名称选音色时，先运行 `Voices -VoiceName "音色名称"`。完整名称优先，也支持唯一匹配的简称。仅已确认同时支持 native 与 narration 的越南语 4E 角色才可使用 `Check -Speech -VoiceName "音色名称"` 和 `Submit -Speech -VoiceName "音色名称" -Project "项目名"`，脚本从工坊读取角色编号和版本，可直接覆盖模板中的占位值。
 
 **Windows 11 请直接使用[原生安装与调用教程](references/windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
 
