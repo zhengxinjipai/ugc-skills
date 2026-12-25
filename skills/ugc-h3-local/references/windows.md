@@ -42,6 +42,8 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Configure -Base
 
 ## 给 Codex 的执行步骤
 
+按[手机实拍感](shooting.md#手机实拍感)设计人物、现场和机位。多镜头制作时由 Codex 将[拍摄记录模板](brief.md)复制到新项目的 brief.md 并根据素材填写。已有记录直接复用。每镜只将审核后的单张场景图写入 image，人物对照图和商品细节图用于制图时核对。保持 Win11 原生流程，静音镜不加环境声指令，固定口播不加第二人对白。
+
 使用本技能所在目录的 scripts\h3-win.ps1。以下示例适用于默认安装位置。每个新项目使用独立文件夹，在制作目录运行，所有 JSON 用 UTF-8 保存。每次开新终端重新定义 $H。若用户只要求检查，停在 Check。只有用户授权提交才运行 Submit。
 
 ```powershell

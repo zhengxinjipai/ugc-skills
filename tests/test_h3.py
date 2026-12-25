@@ -178,6 +178,22 @@ class H3Test(unittest.TestCase):
         self.assertFalse(h3.ROOT.exists())
         self.assertFalse(self.server.calls)
 
+    def test_brief_is_local_and_preserved(self):
+        notes = Path("brief.md")
+        self.invoke("--init")
+        template = Path(h3.__file__).resolve().parents[1] / "references/brief.md"
+        self.assertEqual(notes.read_bytes(), template.read_bytes())
+        private = "local continuity notes for presenter 17"
+        notes.write_text(private)
+        self.invoke("--init")
+        self.assertEqual(notes.read_text(), private)
+        self.file.write_text(json.dumps([self.row]))
+        self.invoke("--preview-prompts")
+        self.assertEqual(Path("prompt-review/B01.txt").read_text(), self.row["prompt"])
+        self.invoke("--submit")
+        for _, _, body, _ in self.server.calls:
+            self.assertNotIn(private.encode(), body or b"")
+
     def test_one_project_different_shots_and_no_poll(self):
         self.file.write_text(
             json.dumps(

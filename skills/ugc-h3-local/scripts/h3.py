@@ -608,10 +608,12 @@ def run(client, jobs, title=None, retake=None, hold=False, segments=None):
 
 
 def initialize():
+    from plan import init_brief
+
     for folder in ("ref", "frames", "prompts"):
         Path(folder).mkdir(exist_ok=True)
+    init_brief()
     files = {
-        "brief.md": "# 目标视频、商品资料与受众\n",
         "script.txt": "",
         "progress.md": "# 进度\n\n待拆分镜头并确认参考素材。\n",
     }

@@ -8,6 +8,21 @@ from pathlib import Path
 from h3_client import Error, save_json
 
 
+def init_brief():
+    """Seed local continuity notes once, outside the Studio request and receipts."""
+    template = Path(__file__).resolve().parents[1] / "references" / "brief.md"
+    content = (
+        template.read_bytes()
+        if template.is_file()
+        else "# 目标视频、商品资料与受众\n".encode()
+    )
+    try:
+        with Path("brief.md").open("xb") as output:
+            output.write(content)
+    except FileExistsError:
+        pass  # A previous run or the user already supplied the brief.
+
+
 def sha(p):
     from h3 import digest
 

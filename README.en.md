@@ -2,6 +2,12 @@
 
 [中文](README.md) · [Windows 11 setup](skills/ugc-h3-local/references/windows.md) · [macOS and Linux setup](skills/ugc-h3-local/references/start.md) · [Examples](skills/ugc-h3-local/references/workflow.md) (guides in Chinese)
 
+## Phone-shot UGC
+
+Before shot selection, Codex writes a complete, copyable H3 prompt for each shot. It matches the operator's position, hand contact, gaze, available light and sound to the action. A phone on a stand stays still. A handheld shot can briefly trail the motion while keeping the key product detail clear. Use the [local brief](skills/ugc-h3-local/references/brief.md) for continuity across shots. See the [paired image and video prompts](skills/ugc-h3-local/references/pillow.md#手持跟拍示例).
+
+The [shooting guide](skills/ugc-h3-local/references/shooting.md#手机实拍感) draws on Keane's [AI UGC Realism Skill](https://github.com/ESRHENG/ai-ugc-realism-skill) and adapts the approach to H3's single-image voice workflow. No extra installation is needed.
+
 ## VieNeu V4 voice lookup
 
 The skill includes 670 Vietnamese display names. Try `--v4-voices "缘河眉"` on macOS/Linux or `V4Voices -VoiceName "缘河眉"` on Windows. Confirm the matching role in Studio with `--voices` or `Voices`. A published H3 reference can guide native speech. Managed 4E requires a separate compatible synthesis configuration. The index contains no recordings or credentials.

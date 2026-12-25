@@ -9,7 +9,7 @@ from pathlib import Path
 import split
 from h3_client import lock, save_json
 from PIL import Image, ImageDraw
-from plan import read, sha
+from plan import init_brief, read, sha
 
 
 def runtime():
@@ -198,7 +198,11 @@ def prepare(a):
             for segment in segments
         ],
     )
-    print("镜头", len(notes), "台词", read(out)["status"], "见 analysis/ 与 plan.json")
+    init_brief()
+    print(
+        "镜头", len(notes), "台词", read(out)["status"],
+        "见 analysis/ 与 plan.json。跨镜拍摄记录见 brief.md。",
+    )
 
 
 if __name__ == "__main__":
