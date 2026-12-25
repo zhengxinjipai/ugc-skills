@@ -123,7 +123,7 @@ class SpeechTests(unittest.TestCase):
     def execute(self, data, *options, submit=True):
         self.speech.write_text(json.dumps(data))
         self.invoke(
-            "--speech", "speech.json", *options, *(["--submit"] if submit else [])
+            "--speech", "speech.json", *options, *(["--shots", "all"] if submit and "--retake" not in options and "--narration-only" not in options else []), *(["--submit"] if submit else [])
         )
 
     def state(self):
@@ -150,7 +150,7 @@ class SpeechTests(unittest.TestCase):
             self.assertEqual(body["mode"], "reference")
             self.assertEqual(body["reference_audio_policy"], "use")
             self.assertIn("越南语（Vietnamese）", body["prompt"])
-            self.assertEqual(body["sampling_mode"], "ref_turbo8")
+            self.assertEqual(body["sampling_mode"], "flash8")
             self.assertEqual(len(body["reference_ids"]), 1)
             self.assertEqual(body["prompt"].count(data["lines"][i]["text"]), 1)
             self.assertNotIn(data["lines"][1 - i]["text"], body["prompt"])
@@ -214,7 +214,7 @@ class SpeechTests(unittest.TestCase):
         self.assertEqual(len(self.server.voices), 2)
 
     def test_voice_only_cross_shot_and_lost_receipt(self):
-        self.invoke("--submit")
+        self.invoke("--shots", "all", "--submit")
         data = plan("narration")
         data["shot_speech"][1]["line_ids"] = ["L1", "L2"]
         self.server.fail = "timeout"
@@ -304,17 +304,17 @@ class SpeechTests(unittest.TestCase):
             item["approved"] = fingerprint(p, item)
             p["shots"].append(item)
         Path("plan.json").write_text(json.dumps(p))
-        self.invoke("--submit")
+        self.invoke("--shots", "all", "--submit")
         self.assertEqual(len(self.server.voices), 2)
         p["lines"][0]["text"] = "Chào bạn."
         Path("plan.json").write_text(json.dumps(p))
-        self.invoke("--submit")
+        self.invoke("--shots", "all", "--submit")
         self.assertEqual(len(self.server.voices), 3)
         self.assertEqual(len(self.server.requests), 2)
         self.assertEqual(self.server.calls[-1][1], "/api/v1/narrations")
 
     def test_history_readonly(self):
-        self.invoke("--submit")
+        self.invoke("--shots", "all", "--submit")
         state = self.state()
         shot = state["shots"]["B01"]
         body = dict(

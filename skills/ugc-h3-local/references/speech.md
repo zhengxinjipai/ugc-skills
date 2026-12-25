@@ -1,5 +1,7 @@
 # 固定音色口播与独立配音
 
+多镜头先展示提示词，请用户选择要生成的镜号。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
+
 ### 在 Codex 定位 VieNeu V4 音色
 
 用户说「缘河眉」时，先查 V4 样音，再单独查询已授权的 UGC 角色。macOS/Linux 用 `python3 "$S/h3.py" --v4-voices "缘河眉"`，Windows 用 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H V4Voices -VoiceName "缘河眉"`。去掉查询词可列出全部样音，Windows 同时去掉 -VoiceName。查询只读，不消耗配音额度。

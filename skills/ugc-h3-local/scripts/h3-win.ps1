@@ -3,8 +3,10 @@ param(
  [ValidateSet('Configure','Doctor','Voices','V4Voices','Check','Submit','Status','Quality')]
  [string]$Action='Doctor',
  [string]$Base='http://192.168.1.23:8790/api/v1',
+ [string]$Shots,
  [string]$Project,
  [string]$VoiceName,
+ [switch]$Legacy4E,
  [switch]$Speech
 )
 $ErrorActionPreference='Stop'
@@ -108,7 +110,16 @@ if($Action -ne 'Check'){
  }
 }
 $jobs=@(ReadJson 'jobs.json')
+if($Legacy4E){Write-Output 'Legacy 4E: ref_turbo8 x1'}
+if($Legacy4E -and !$Speech){throw 'Legacy4E requires Speech'}
 if(!$jobs.Count){throw 'Empty jobs'}
+if($Shots -and $Shots -ne 'all'){
+ $ids=@($Shots.Split(',') | ForEach-Object { $_.Trim() })
+ if(@($ids | Select-Object -Unique).Count -ne $ids.Count -or @($ids | Where-Object { $_ -notin $jobs.id }).Count){throw 'Invalid or duplicate shot IDs'}
+ $jobs=@($jobs | Where-Object { $_.id -in $ids })
+}elseif(!$Shots -and $jobs.Count -gt 1 -and $Action -eq 'Submit'){
+ throw "Choose -Shots S01,S03 or -Shots all. Available: $($jobs.id -join ',')"
+}
 if($Speech){
  $voice=ReadJson 'speech.json';$recipe=ReadJson 'recipe.json'
  if($VoiceName){
@@ -122,7 +133,11 @@ if($Speech){
 $seen=@{}
 $batch=foreach($j in $jobs){
  $n=$j.id
- if($n -notmatch '^S[0-9]+$' -or $seen[$n] -or !$j.prompt -or !$j.shot_name -or $j.duration -notin (3..10) -or $j.resolution -notin 320,480,720,768,1080 -or $j.count -gt 1 -or $j.last_image -or $j.references -or $j.audio -or $j.sampling_mode -notin @($null,'turbo8')){throw "Unsupported shot $n"}
+ if($null -eq $j.resolution){$j|Add-Member NoteProperty resolution 768}
+ if($null -eq $j.sampling_mode){$j|Add-Member NoteProperty sampling_mode 'flash8'}
+ $reference=$j.sampling_mode -in 'flash8','flash6','flash4','native50','ref_turbo8','ref_turbo4'
+ if($Speech -and !$Legacy4E -and !$reference){throw 'Native speech requires reference sampling'}
+ if($n -notmatch '^S[0-9]+$' -or $seen[$n] -or !$j.prompt -or !$j.shot_name -or ($j.duration -notin (1..10) -or ($Speech -and $j.duration -lt 3)) -or $j.resolution -notin 320,480,704,720,768,1080 -or ($null -ne $j.count -and $j.count -notin (1..5)) -or $j.last_image -or $j.references -or $j.audio -or (!$reference -and $j.sampling_mode -notin 'native30','turbo8','turbo6','turbo4')){throw "Unsupported shot $n"}
  $seen[$n]=1
  if($j.image -notmatch '^[^/\\:]+\.(png|jpe?g|webp)$'){throw 'Use a local image filename'}
  $img=Get-Item -LiteralPath (Join-Path $root $j.image)
@@ -133,16 +148,31 @@ $batch=foreach($j in $jobs){
   $s=$recipe.shots.$n
   $link=@($voice.shot_speech|Where-Object shot -eq $n)
   $line=@($voice.lines|Where-Object id -eq $link[0].line_ids[0])
-  if(!$s -or $link.Count -ne 1 -or $link[0].line_ids.Count -ne 1 -or $line.Count -ne 1 -or !$line[0].text -or $recipe.resolution -ne $j.resolution){throw "Plan mismatch $n"}
+  if(!$s -or $link.Count -ne 1 -or $link[0].line_ids.Count -ne 1 -or $line.Count -ne 1 -or !$line[0].text -or ($recipe.resolution -and $recipe.resolution -ne $j.resolution)){throw "Plan mismatch $n"}
   $b.shot_meta=[ordered]@{client_shot_id=$n;language='vi';line_ids=@($line[0].id);dialogue=$line[0].text;take_id='win-audio_led'}
   $b.voice_binding=[ordered]@{voice_id=$voice.speech.voice_id;voice_version=$voice.speech.voice_version}
-  $b.prompt+="`n$($s.actions)";$b.strategy='audio_led';$b.repair=($recipe.repair -ne $false)
+  $b.prompt+="`n$($s.actions)"
+  if($Legacy4E){
+   $b.strategy='audio_led'
+   $b.repair=($recipe.repair -ne $false)
+  }
   $b.seed=[Convert]::ToInt32($sha.Substring(0,7),16)
-  if($s.box){$b.box=$s.box}
+  if($Legacy4E -and $s.box){$b.box=$s.box}
+  if(!$Legacy4E){
+   $b.prompt="<Picture 1> Speak once in Vietnamese, matching <Audio 1>. " + $b.prompt
+   $b.reference_audio_policy='use'
+  }
+ }
+ if($Legacy4E){
   $route='ugc-intakes'
  }else{
-  $b.mode='image';$b.count=1;$b.audio=$false;$b.ratio='9:16';$b.profile='quality';$b.sampling_mode='turbo8'
   $route='video-intakes'
+  $b.mode=if($reference){'reference'}else{'image'}
+  $b.count=if($j.count){$j.count}else{1}
+  $b.audio=[bool]$Speech
+  $b.ratio='9:16'
+  $b.profile='quality'
+  $b.sampling_mode=$j.sampling_mode
  }
  $hash=[Security.Cryptography.SHA256]::Create()
  $sig=[Convert]::ToBase64String($hash.ComputeHash($utf.GetBytes($sha+($b|ConvertTo-Json -Depth 10 -Compress))))
@@ -150,7 +180,8 @@ $batch=foreach($j in $jobs){
  [pscustomobject]@{name=$n;body=$b;sig=$sig;sha=$sha;img=$img;route=$route}
 }
 foreach($x in $batch){
- "$($x.name) $($x.route) $($x.body.duration)s $($x.body.resolution)P"
+ $sampling=if($Legacy4E){'ref_turbo8 x1'}else{"$($x.body.sampling_mode) x$($x.body.count)"}
+ "$($x.name) $($x.route) $($x.body.duration)s $($x.body.resolution)P $sampling"
  if($Action -eq 'Check'){continue}
  $r=$state.shots|Where-Object name -eq $x.name
  if($r -and $r.sig -cne $x.sig){throw 'Changed input. Use a new project folder.'}
@@ -171,7 +202,21 @@ foreach($x in $batch){
  }
  if(!$r.receipt){
   $b=$x.body;$b.project_key=$state.key;$b.project_name=$state.title
-  if($Speech){$b.reference_ids=@($r.asset)}else{$b.first_asset_id=$r.asset}
+  if($Legacy4E -or $b.mode -eq 'reference'){$b.reference_ids=@($r.asset)}else{$b.first_asset_id=$r.asset}
+  if($Speech -and !$Legacy4E){
+   $lineRequest=@{project_key=$state.key;shot=$x.name;language='vi';duration=$b.duration
+    voice_id=$b.voice_binding.voice_id;voice_version=$b.voice_binding.voice_version
+    text=$b.shot_meta.dialogue;line_ids=$b.shot_meta.line_ids}
+   $deadline=[DateTime]::UtcNow.AddSeconds(90)
+   do{
+    $content=[Net.Http.StringContent]::new(($lineRequest|ConvertTo-Json -Depth 6),$utf,'application/json')
+    $result=Api 'dialogue' $content
+    if($result.status -notin 'queued','running'){break}
+    Start-Sleep -Seconds 2
+   }while([DateTime]::UtcNow -lt $deadline)
+   if($result.status -ne 'completed' -or $result.job_id -notmatch '^[a-f0-9]{32}$' -or $result.seconds -lt (0.7*$b.duration) -or $result.seconds -gt (0.9*$b.duration)){throw "Check speech duration: $($result.status) $($result.seconds)s"}
+   $b.voice_binding.line_job_id=$result.job_id
+  }
   $payload=[Net.Http.StringContent]::new(($b|ConvertTo-Json -Depth 12 -Compress),$utf,'application/json')
   $r.receipt=Api $x.route $payload $r.request
   SaveState

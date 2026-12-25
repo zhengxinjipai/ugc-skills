@@ -58,6 +58,8 @@ def _voice(config):
 
 
 def _native(name, params, files, role, line_ids, words, config):
+    if config.get("allow_reference") is False:
+        raise Error(f"{name} 固定音色口播需要允许参考图模式")
     if len(files) != 1 or params["mode"] not in ("image", "reference"):
         raise Error(f"{name} 固定音色口播仅支持单张参考图，不能锁定首尾帧或原生换人")
     if params["mode"] == "image":

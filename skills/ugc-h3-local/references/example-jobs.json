@@ -1,4 +1,4 @@
 [
-  {"id":"S01","shot_name":"杯身展示","image":"product.jpg","prompt":"桌面上的随行杯保持静止，镜头缓慢推进，杯身正面始终朝向镜头，保持原图商标和颜色。","duration":4,"resolution":768,"sampling_mode":"turbo8","audio":false,"count":1},
-  {"id":"S02","shot_name":"杯盖细节","image":"detail.jpg","prompt":"杯盖近景，镜头轻微横移，保持杯盖结构和表面纹理，柔和自然光。","duration":3,"resolution":768,"sampling_mode":"turbo8","audio":false,"count":1}
+  {"id":"S01","shot_name":"杯身展示","image":"product.jpg","prompt":"桌面上的随行杯保持静止，镜头缓慢推进，杯身正面始终朝向镜头，保持原图商标和颜色。","duration":4,"resolution":768,"sampling_mode":"flash8","audio":false,"count":1},
+  {"id":"S02","shot_name":"杯盖细节","image":"detail.jpg","prompt":"杯盖近景，镜头轻微横移，保持杯盖结构和表面纹理，柔和自然光。","duration":3,"resolution":768,"sampling_mode":"flash8","audio":false,"count":1}
 ]

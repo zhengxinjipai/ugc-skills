@@ -54,7 +54,7 @@ def compile_batch(jobs, speech, recipe, existing):
             type(seed) != int
             or seed not in range(2**31)
             or type(resolution) != int
-            or resolution not in (320, 480, 720, 768, 1080)
+            or resolution not in (320, 480, 704, 720, 768, 1080)
         ):
             raise Error("分辨率或种子无效")
         box = item.get("box")
@@ -178,6 +178,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--speech", required=True)
     ap.add_argument("--recipe", required=True)
+    ap.add_argument("--shots")
     ap.add_argument("--project-name")
     ap.add_argument("--submit", action="store_true")
     args = ap.parse_args()
@@ -192,6 +193,10 @@ def main():
             json.loads(h3.local_file(args.recipe).read_text()),
             primary.get("shots", {}),
         )
+        names = list(dict.fromkeys(item[0] for item in batch))
+        chosen = h3.shot_selection(names, args.shots, args.submit)
+        batch = [item for item in batch if item[0] in chosen]
+        print("4E 固定采样 ref_turbo8，Flash 请使用 h3.py --hold")
         for name, data, _ in batch:
             print(
                 name,

@@ -1,4 +1,6 @@
-# 实操案例 · 灰色充气枕 20 秒越南语口播
+# 旧版 4E · 固定 ref_turbo8 · 实操案例 · 灰色充气枕 20 秒越南语口播
+
+多镜头先展示提示词，请用户选择要生成的镜号。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
 
 **Windows 11 请直接使用[原生安装与调用教程](windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
 
@@ -38,7 +40,7 @@ python3 "$S/production_plan.py" --recipe recipe.json --speech speech.json
 ## 确认后才提交
 
 ```sh
-python3 "$S/production_plan.py" --recipe recipe.json --speech speech.json --project-name "灰色充气枕 · 20秒试片" --submit
+python3 "$S/production_plan.py" --recipe recipe.json --speech speech.json --project-name "灰色充气枕 · 20秒试片" --shots S01 --submit
 ```
 
 受理后在工坊查看。若第一镜转写误读、第二镜已入队，先备份 recipe.json，再让 Codex 只保留 recipe.shots 中的 S01，修改对应台词并同步清单，复查后续交。不要删 .ugc-h3。原版与修复版复用同一画面。若嘴形不合或商品被裁切，可人工插入商品特写，或用留白更大的参考图单镜重拍。此模板不自动剪辑或重建口型。

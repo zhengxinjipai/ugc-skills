@@ -1,5 +1,7 @@
 # Windows 11 直连影像工坊
 
+多镜头先展示提示词，请用户选择要生成的镜号。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
+
 ### 在 Codex 定位 VieNeu V4 音色
 
 用户说「缘河眉」时，先查 V4 样音，再单独查询已授权的 UGC 角色。macOS/Linux 用 `python3 "$S/h3.py" --v4-voices "缘河眉"`，Windows 用 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H V4Voices -VoiceName "缘河眉"`。去掉查询词可列出全部样音，Windows 同时去掉 -VoiceName。查询只读，不消耗配音额度。
@@ -9,7 +11,7 @@
 示例匹配为「缘河眉 · Duyên Hà My · duyen-ha-my」。返回中文名、原名、口音、音色特点和局域网试听链接。出现多个匹配时请用户试听选择。V4 编号不能直接填入 voice_id。若尚未发布角色，可在工坊全参考中添加该样音，再由服务器本机核对授权并发布 H3 参考角色。仅有样音不能直接用于 4E。
 
 
-Win11 按名称选音色时，先运行 `Voices -VoiceName "音色名称"`。完整名称优先，也支持唯一匹配的简称。仅已确认同时支持 native 与 narration 的越南语 4E 角色才可使用 `Check -Speech -VoiceName "音色名称"` 和 `Submit -Speech -VoiceName "音色名称" -Project "项目名"`，脚本从工坊读取角色编号和版本，可直接覆盖模板中的占位值。
+Win11 按名称选音色时，先运行 `Voices -VoiceName "音色名称"`。完整名称优先，也支持唯一匹配的简称。仅已确认同时支持 native 与 narration 的越南语角色才可使用 `Check -Speech -VoiceName "音色名称"` 和 `Submit -Speech -VoiceName "音色名称" -Project "项目名"`，脚本从工坊读取角色编号和版本，可直接覆盖模板中的占位值。
 
 只需已有的 Codex 和 Windows 自带的 Windows PowerShell 5.1。不要安装 WSL、Linux、Python、Node.js、FFmpeg 或其他运行环境。无需管理员权限。
 
@@ -52,20 +54,20 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Voices
 
 > 使用 $ugc-h3-local，分析目标视频后运行 Voices。用中文把越南语角色按编号列出，写明口音、版本和两种用途是否可用。等我选定后再准备清单，先不提交。
 
-Voices 只读查询。新录音按[服务器授权步骤](speech.md)发布后再运行 Voices。Windows 脚本的有声路线只支持具备双用途的越南语 4E 角色。只有 H3 录音参考时，可在工坊全参考中直接选音频，或改用 macOS、Linux 的普通原生口播流程。不要直接运行下面的无声示例替代口播。
+Voices 只读查询。新录音按[服务器授权步骤](speech.md)发布后再运行 Voices。Windows 脚本的有声路线只支持具备双用途的越南语角色。只有 H3 录音参考时，可在工坊全参考中直接选音频，或改用 macOS、Linux 的普通原生口播流程。不要直接运行下面的无声示例替代口播。
 
-**无声图生视频** 参考 [jobs.json 示例](example-jobs.json)，仅使用 jobs.json，每镜一张本目录 PNG、JPEG 或 WebP，id 为 S01 等，提示词内联，3–10 秒，9:16，turbo8，audio=false，count=1。
+**无声图生视频** 参考 [jobs.json 示例](example-jobs.json)，仅使用 jobs.json，每镜一张本目录 PNG、JPEG 或 WebP，id 为 S01 等，提示词内联，1–10 秒，9:16，flash8，audio=false，count=1。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Check
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Submit -Project "随行杯 A"
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Submit -Shots S01 -Project "随行杯 A"
 ```
 
-**越南语固定口播** 复制 references\pillow 的三个 JSON 到新目录，放入审核后的 S01.png、S02.png。用 Voices 确认双用途越南语 VieNeu 角色，替换 speech.json 的 voice_id 和 voice_version。每镜一条台词，动作写在 recipe.json，策略仅 audio_led。改变商品时同步修改三份文件，台词以 speech.json 为准。两个命令均加 -Speech。
+**越南语固定口播** 复制 references\pillow 的三个 JSON 到新目录（该试片显式使用 480P，新项目将 jobs 和 recipe 的 resolution 同步改为 768），放入审核后的 S01.png、S02.png。用 Voices 确认双用途越南语 VieNeu 角色，替换 speech.json 的 voice_id 和 voice_version。每镜一条台词，动作写在 recipe.json，策略仅 audio_led。改变商品时同步修改三份文件，台词以 speech.json 为准。两个命令均加 -Speech。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Check -Speech
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Submit -Speech -Project "充气枕 A"
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Submit -Shots S01 -Speech -Project "充气枕 A"
 ```
 
 **查单和断线续交** 仅用户要求时执行 Status 或 Quality。普通任务显示提交回执，4E 查询最新托管状态和质检。accepted 只表示受理，后续进度在工坊批量任务查看。修复音轨与原片共用画面，支持同步对比。若传输中断，保留 .ugc-h3\windows.json 与原素材，原样重跑同一 Submit 命令。一次只由一个客户端操作。已改稿请另建目录，仅提交需重拍的镜头。Windows 回执与 Python 版不混用。

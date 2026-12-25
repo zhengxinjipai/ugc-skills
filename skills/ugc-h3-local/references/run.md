@@ -1,5 +1,7 @@
 新项目优先阅读[制作与审核流程](creative.md)。固定音色、人物口播、独立配音请用[声音计划与投递手册](speech.md)。以下保留基础清单兼容说明。
 
+多镜头先展示提示词，请用户选择要生成的镜号。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
+
 # 本地影音工坊局域网 API v1
 
 工坊和 MiniMax H3 模型运行在服务器上。调用端需要 macOS 或 Linux、Python 3.9+。自动拆镜和检查实拍需 FFmpeg、FFprobe。仅推送现成图片和提示词不需要本机 GPU。工坊需启用支持 project_key、shot_name 的局域网视频 API。
@@ -49,14 +51,14 @@ split.py 使用 FFmpeg 检测硬切。默认 --threshold 8，误切多时调高�
 
 - id 以英文字母或数字开头，可带下划线和短横线，最多 64 位。shot_name 可用中文，最多 80 个字符，省略时用 id。两者在项目中都需唯一。同镜新版本使用 --retake 和原镜号。只含 clip 的实拍剪辑条目保留在本地，输出将标记其跳过生成。
 - prompt 和 prompt_file 二选一，UTF-8，1–6000 字符。image 为首帧，last_image 为可选尾帧。首尾帧采样支持 turbo4（默认）、turbo6、turbo8、native30。首帧决定比例。支持 PNG、JPEG、WebP，单图上限 30 MiB，短边至少 256 像素。
-- references 单独使用，1–9 张不重复图片，按顺序写清角色和商品。多参考默认 9:16，支持 ref_turbo8（默认）、ref_turbo4（实验）、native50。
-- duration 为整数秒 1–10，默认 5。resolution 为短边 320（默认）、480、720、768、1080。seed 可选整数 0–2147483647。audio 默认 false。要模型生成同步对白时，显式设 true 并在提示词中给出简短原文，指定只保留对白与自然环境声。每个镜头默认一个候选，count 可取 1–5，最终以工坊校验为准。
+- references 单独使用，1–9 张不重复图片，按顺序写清角色和商品。多参考默认 9:16，支持 flash8（默认）、flash6、flash4、ref_turbo8、ref_turbo4（实验）、native50。
+- duration 为整数秒 1–10，默认 5。resolution 为短边 320、480、704、768（默认），旧值 720 对应 704，1080 对应原生上限。seed 可选整数 0–2147483647。audio 默认 false。要模型生成同步对白时，显式设 true 并在提示词中给出简短原文，指定只保留对白与自然环境声。每个镜头默认一个候选，count 可取 1–5，最终以工坊校验为准。
 
 ## 推送到一个项目
 
 ```sh
 python3 "$S/h3.py" jobs.json
-python3 "$S/h3.py" jobs.json --project-name "随行杯 · A" --submit
+python3 "$S/h3.py" jobs.json --project-name "随行杯 · A" --shots S01,S03 --submit
 python3 "$S/h3.py" --receipt
 ```
 

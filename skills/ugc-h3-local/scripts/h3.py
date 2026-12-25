@@ -104,6 +104,13 @@ def shot(row):
     )
     if not isinstance(text, str) or not 1 <= len(text.strip()) <= 6000:
         raise Error(f"{name} 提示词应为 1–6000 字符")
+    if "image" in row and "last_image" not in row and row.get("sampling_mode", "flash8") in (
+        "flash8", "flash6", "flash4", "native50", "ref_turbo8", "ref_turbo4"
+    ):
+        if "references" in row:
+            raise Error("image 与 references 不能同时使用")
+        row = dict(row)
+        row["references"] = [row.pop("image")]
     if "references" in row:
         refs = row["references"]
         if (
@@ -113,7 +120,7 @@ def shot(row):
             or not 1 <= len(refs) <= 9
         ):
             raise Error(f"{name} references 单独使用，提供 1–9 张图片")
-        mode, samples = "reference", ("ref_turbo8", "ref_turbo4", "native50")
+        mode, samples = "reference", ("flash8", "flash6", "flash4", "ref_turbo8", "ref_turbo4", "native50")
     else:
         if "image" not in row:
             raise Error(f"{name} 请提供 image、references 或实拍 clip")
@@ -142,7 +149,7 @@ def shot(row):
         profile="quality",
         prompt=text.strip(),
         duration=row.get("duration", 5),
-        resolution=row.get("resolution", 320),
+        resolution=row.get("resolution", 768),
         sampling_mode=row.get("sampling_mode", samples[0]),
         audio=row.get("audio", False),
     )
@@ -150,7 +157,7 @@ def shot(row):
         raise Error(f"{name} 采样仅支持 {samples}，audio 必须为布尔值")
     for key, choices in [
         ("duration", range(1, 11)),
-        ("resolution", (320, 480, 720, 768, 1080)),
+        ("resolution", (320, 480, 704, 720, 768, 1080)),
         ("seed", range(2**31)),
     ]:
         if key in row:
@@ -385,6 +392,19 @@ def receipt(state):
         print(note)
 
 
+def shot_selection(names, value, submit):
+    if not value:
+        if submit and len(names) > 1:
+            raise Error("请选择要生成的镜号 --shots " + ",".join(names) + "，全部请明确指定 --shots all")
+        return set(names)
+    if value == "all":
+        return set(names)
+    ids = [x.strip() for x in value.split(",")]
+    if len(set(ids)) != len(ids) or not set(ids) <= set(names):
+        raise Error("--shots 需要有效且不重复的镜号")
+    return set(ids)
+
+
 def selected(jobs, retake):
     if not retake:
         return jobs
@@ -587,6 +607,7 @@ def main():
         action="store_true",
         help="只为已受理镜头生成配音，不投递视频",
     )
+    parser.add_argument("--shots", help="选定镜号 S01,S03 或 all")
     parser.add_argument("--retake", help="指定已有镜号重拍，英文逗号分隔")
     parser.add_argument("--hold", action="store_true")
     parser.add_argument("--project-name", help="首次提交指定的工坊项目名称，续接可省略")
@@ -655,6 +676,13 @@ def main():
         if not isinstance(plan, dict) or set(plan) != speech_plan.KEYS:
             raise Error("--speech 文件需包含且仅包含 speech、lines、shot_speech")
     jobs, segments = speech_plan.compile_plan(plan, source, args.narration_only)
+    if args.shots and (args.retake or args.narration_only):
+        raise Error("--shots 与重拍、仅旁白互斥")
+    if not args.retake and not args.narration_only:
+        chosen = shot_selection([j[0] for j in jobs], args.shots, args.submit)
+        jobs = [j for j in jobs if j[0] in chosen]
+        if args.shots and args.shots != "all":
+            segments = [s for s in segments if set(s["shots"]) <= chosen]
     jobs = selected(jobs, args.retake)
     if args.retake:
         segments = [

@@ -1,5 +1,13 @@
 # UGC Skills · H3 局域网分镜推送与 Muse
 
+## 工坊 1.51.1 · 提示词完成后选择镜头
+
+多镜头项目先按镜号展示每镜提示词、时长、分辨率、采样、数量和声音安排，再交互询问「要生成哪些镜头？可回复 S01、S03，或明确回复全部，也可只保留提示词。」支持多选或自由输入，不预选全部。用户未选时停在提示词阶段。若用户已明确指定镜号或全部，按其范围执行。仅为选中镜头准备生成素材、声音和投递清单，保留完整分镜稿。投递前列出所选镜号和候选总数。已有清单用 Python `--shots S01,S03` 或 Windows `-Shots S01,S03`，仅用户明确全选时传 all。断线沿用原选择。
+
+新任务各参数独立默认 **768P、HyperFlow Flash 8bit 8 步（flash8）、每镜 1 条**。单图按全参考模式提交，口播走逐镜音频，Mac 用 h3.py --hold，Win11 用 Submit -Speech。明确要求锁定首尾帧或换人时先说明兼容限制。详细参数见[引擎与选镜说明](skills/ugc-h3-local/references/engine.md)。
+
+
+
 **Windows 11 请直接使用[原生安装与调用教程](skills/ugc-h3-local/references/windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
 
 **[其他设备安装与使用教程](skills/ugc-h3-local/references/start.md)** · [20 秒充气枕模板](skills/ugc-h3-local/references/pillow.md) · [使用流程与四个实战案例](skills/ugc-h3-local/references/workflow.md) · [双镜 768P 示例清单](skills/ugc-h3-local/references/example-jobs.json)

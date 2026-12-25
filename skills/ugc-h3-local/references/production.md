@@ -1,4 +1,6 @@
-# 4E 口播托管
+# 旧版 4E · 固定 ref_turbo8 · 4E 口播托管
+
+多镜头先展示提示词，请用户选择要生成的镜号。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
 
 [设备安装与 1.50.1 双版本选片](start.md) · [充气枕实测模板](pillow.md)
 
@@ -32,7 +34,7 @@
 
 ```sh
 python3 "$S/production_plan.py" --speech speech.json --recipe production.json
-python3 "$S/production_plan.py" --speech speech.json --recipe production.json --submit
+python3 "$S/production_plan.py" --speech speech.json --recipe production.json --shots S01 --submit
 ```
 
 首次可加 --project-name。保留 .ugc-h3/production-v1.json 和 handoff-4e.md。回执后退出，工坊批量任务的「UGC 托管与质检」显示声音时长、视频进度、转写差异、商品边缘、嘴部运动和替换候选。嘴部与声音相关性只能筛查整体时序，不能验证音素。替换音轨会移除原片的全部声音，须人工试听并选用。对照通过后才考虑提交其余镜头和正式分辨率。

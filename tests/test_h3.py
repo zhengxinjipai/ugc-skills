@@ -110,7 +110,18 @@ class H3Test(unittest.TestCase):
 
     def submit(self, *rows):
         self.file.write_text(json.dumps(rows or [self.row]))
-        self.invoke("--submit")
+        self.invoke("--shots", "all", "--submit")
+
+    def test_choose_flash_shots(self):
+        self.file.write_text(json.dumps([self.row, dict(self.row, id="S02")]))
+        with self.assertRaisesRegex(h3.Error, "请选择"):
+            self.invoke("--submit")
+        self.assertFalse(self.server.calls)
+        self.invoke("--submit", "--shots", "S02")
+        self.assertEqual(len(self.server.requests), 1)
+        body = json.loads(next(iter(self.server.requests.values())))
+        self.assertEqual((body["mode"], body["resolution"], body["sampling_mode"], body["count"]),
+                         ("reference", 768, "flash8", 1))
 
     def test_native_768(self):
         self.submit(dict(self.row, resolution=768))
@@ -169,21 +180,21 @@ class H3Test(unittest.TestCase):
                 ]
             )
         )
-        self.invoke("--submit", "--project-name", "随行杯")
+        self.invoke("--shots", "all", "--submit", "--project-name", "随行杯")
         self.assertEqual(self.server.uploads, 2)
         a, b = map(json.loads, self.server.requests.values())
         self.assertEqual(
             (a["mode"], a["sampling_mode"], a["audio"]), ("frames", "turbo4", False)
         )
         self.assertEqual(b["reference_ids"], [a["last_asset_id"], a["first_asset_id"]])
-        self.assertEqual(b["sampling_mode"], "ref_turbo8")
+        self.assertEqual(b["sampling_mode"], "flash8")
         self.assertEqual(a["project_key"], b["project_key"])
         self.assertEqual(b["project_name"], "随行杯")
         self.assertEqual((a["shot_name"], b["shot_name"]), ("开场", "A02"))
         self.assertNotIn("X" * 48, h3.STATE.read_text() + self.output.getvalue())
         self.assertFalse(Path("clips").exists())
         self.invoke("--receipt")
-        self.invoke("--submit")
+        self.invoke("--shots", "all", "--submit")
         self.assertEqual(len(self.server.calls), 6)
 
     def test_partial_timeout_exact_replay(self):
@@ -252,7 +263,7 @@ class H3Test(unittest.TestCase):
         for params in [
             dict(duration=True),
             dict(seed=-1),
-            dict(sampling_mode="native50"),
+            dict(sampling_mode="flash9"),
             dict(image="../outside"),
             dict(id="../test"),
             dict(audio=1),
