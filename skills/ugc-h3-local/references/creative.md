@@ -12,7 +12,7 @@ uv run --with pillow python "$S/prepare_video.py" /path/to/source.mp4 --preset b
 
 ## 2. ChatGPT 创作
 
-选声后按[拍摄指南](shooting.md)先为所有镜头写出详细视频稿并逐镜展示。待制作的参考图先约定文件名。选镜稿可以在生图前导出。在 prepare_video 生成的 plan.json 里填写每镜 job 和视觉稿，再用 h3.py --preview-prompts 导出。保留完整分镜计划副本。用户选定后，仅将要投递的镜头和对应声音计划纳入本轮制图、审核与编译。
+选声后按[拍摄指南](shooting.md)直接逐镜展示中文详细视频稿，不展示简略提示词。待制作的参考图先约定文件名。选镜稿可以在生图前导出。在 prepare_video 生成的 plan.json 里填写每镜 job 和视觉稿，再用 h3.py --preview-prompts 导出。保留完整分镜计划副本。用户选定后，仅将要投递的镜头和对应声音计划纳入本轮制图、审核与编译。
 
 **先定连续性，再做所选镜头的参考图。** prepare_video.py 与 h3.py --init 在制作目录缺少 brief.md 时放入[拍摄记录模板](brief.md)。Codex 根据素材填写，沿用已有记录。只记录跨镜不变项和每镜状态差异，避免在每一轮重复分析原片。记录留在本地，脚本不会把它拼进工坊请求。
 
@@ -22,7 +22,7 @@ uv run --with pillow python "$S/prepare_video.py" /path/to/source.mp4 --preset b
 
 先看 analysis/contact-*.jpg、analysis/transcript.json、analysis/lines.json、shots.json。analysis/source-lines.json 按原片时间码保留识别台词，改写稿单独存入声音计划。核实真实切点、手部动作和卖点，疑难处补连续帧。跨镜台词按编号去重。把商品事实、不可改的结构和人物基准写入 brief.md。只给商品时直接创建 plan.json，shots 每项含 job、origin 和 masters，顶层设置 round 为空字符串、original_hashes 为空数组、replace_product 为实际需求。无须源时间码。
 
-**拆镜后先选声**。Codex 展示分析结果后，提示导入声音参考文件、手动选择素材库固定音色或本次不加人声。等用户选定再绑定各镜头。已指定音色或无声、仅做分析及续交时不重复询问。详见[声音选择流程](speech.md)。
+**拆镜后先选声**。Codex 只列选声所需的镜号、时间和说话人，提示导入声音参考文件、手动选择素材库固定音色或本次不加人声。等用户选定再绑定各镜头。已指定音色或无声、仅做分析及续交时不重复询问。详见[声音选择流程](speech.md)。
 
 修改 plan.json 中各 shots 项。job 沿用清单格式，shot_meta 可填 client_shot_id、sku、creator_id、dialogue、language、line_ids、voice_intent、source_start_ms 和 source_end_ms。单独填写 shot_meta 不会触发口播或配音。涉及声音要求请使用[声音计划与投递手册](speech.md)，先确认 --voices 中的角色版本与用途。视觉稿单独写 prompts/S01.txt 等，编译后的口播和动作全文见 prompt-review/S01.txt。图像提示词写静态构图，H3 提示词写动作、机位和结束状态。多参考按顺序说明角色，可给 categories 数组标明 character、object、scene。每次只核对发生变化的创意依赖。
 

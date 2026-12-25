@@ -1,6 +1,6 @@
 新项目优先阅读[制作与审核流程](creative.md)。固定音色、人物口播、独立配音请用[声音计划与投递手册](speech.md)。以下保留基础清单兼容说明。
 
-选镜前按[拍摄指南](shooting.md)逐镜展示完整 H3 提示词，每镜一个可复制的纯文本块，全部展示后再选镜。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
+选镜前按[拍摄指南](shooting.md)直接逐镜展示中文详细 H3 提示词，不展示简版，每镜一个可复制的纯文本块，全部展示后再选镜。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
 
 # 本地影音工坊局域网 API v1
 
@@ -42,12 +42,12 @@ split.py 使用 FFmpeg 检测硬切。默认 --threshold 8，误切多时调高�
 ```json
 [
   {"id":"S01","shot_name":"01 开场展示","image":"frames/S01_a.png","prompt_file":"prompts/S01.txt","duration":4},
-  {"id":"S02","shot_name":"02 杯盖细节","image":"frames/S02_a.png","last_image":"frames/S02_c.png","prompt":"手机近景，手指轻触滑片后移开，杯体保持原位。","duration":3,"sampling_mode":"turbo8"},
-  {"id":"S03","shot_name":"03 手持商品","references":["ref/master.png","ref/product.png"],"prompt":"图一中的主持人在厨房举起图二中的杯子，让正面朝向镜头。","sampling_mode":"ref_turbo8","resolution":480}
+  {"id":"S02","shot_name":"02 杯盖细节","image":"frames/S02_a.png","last_image":"frames/S02_c.png","prompt_file":"prompts/S02.txt","duration":3,"sampling_mode":"turbo8"},
+  {"id":"S03","shot_name":"03 手持商品","references":["ref/master.png","ref/product.png"],"prompt_file":"prompts/S03.txt","sampling_mode":"ref_turbo8","resolution":480}
 ]
 ```
 
-所有路径相对于制作目录。只保留实际需要的镜头和存在的素材。
+每份 prompts/Sxx.txt 保存该镜中文详细正文，写法见[完整示例](shooting.md#两镜选稿示例)。所有路径相对于制作目录。只保留实际需要的镜头和存在的素材。
 
 - id 以英文字母或数字开头，可带下划线和短横线，最多 64 位。shot_name 可用中文，最多 80 个字符，省略时用 id。两者在项目中都需唯一。同镜新版本使用 --retake 和原镜号。只含 clip 的实拍剪辑条目保留在本地，输出将标记其跳过生成。
 - prompt 和 prompt_file 二选一，UTF-8，1–6000 字符。image 为首帧，last_image 为可选尾帧。首尾帧采样支持 turbo4（默认）、turbo6、turbo8、native30。首帧决定比例。支持 PNG、JPEG、WebP，单图上限 30 MiB，短边至少 256 像素。

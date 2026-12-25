@@ -10,9 +10,9 @@ H3 分镜默认交代谁在拍、手在做什么、商品何时看得最清楚�
 
 真实感设计借鉴了 Keane 的 [AI UGC Realism Skill](https://github.com/ESRHENG/ai-ugc-realism-skill)，按 H3 单图口播、固定音色和逐镜选片流程重新编写。无需另装参考项目。
 
-## 先看每镜完整提示词，再选择生成范围
+## 直接展示中文详细提示词，再选择生成范围
 
-每个镜头在聊天中单独展示为可复制的代码块，制作目录中另存一份纯文本。可在选镜前核对商品比例、手指接触点、分秒动作、镜头运动、灯光和口播。回复 S01、S03 可只生成这两镜，回复「全部」可全选。只保留提示词也可以。[铁皮剪两镜示例与预览命令](skills/ugc-h3-local/references/shooting.md)
+每镜直接用一个可复制的代码块展示中文详细提示词，跳过简版和概览表。外语口播保留指定语言的原话，拍摄说明用中文。制作目录中另存一份纯文本。可在选镜前核对商品比例、手指接触点、分秒动作、镜头运动、灯光和口播。回复 S01、S03 可只生成这两镜，回复「全部」可全选。只保留提示词也可以。[铁皮剪两镜示例与预览命令](skills/ugc-h3-local/references/shooting.md)
 
 在制作目录运行 `python3 "$S/h3.py" jobs.json --preview-prompts`，Windows 用 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Preview`。选镜稿保存在 `prompt-review/`。提交前脚本核对每个选中镜头的提示词，避免详细稿被换成短版。
 

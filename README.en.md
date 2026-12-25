@@ -4,7 +4,7 @@
 
 ## Phone-shot UGC
 
-Before shot selection, Codex writes a complete, copyable H3 prompt for each shot. It matches the operator's position, hand contact, gaze, available light and sound to the action. A phone on a stand stays still. A handheld shot can briefly trail the motion while keeping the key product detail clear. Use the [local brief](skills/ugc-h3-local/references/brief.md) for continuity across shots. See the [paired image and video prompts](skills/ugc-h3-local/references/pillow.md#手持跟拍示例).
+Codex shows the full, copyable prompt for each shot directly in Simplified Chinese, skipping abbreviated previews. Spoken lines stay in the requested language. It matches the operator's position, hand contact, gaze, available light and sound to the action. A phone on a stand stays still. A handheld shot can briefly trail the motion while keeping the key product detail clear. Use the [local brief](skills/ugc-h3-local/references/brief.md) for continuity across shots. See the [paired image and video prompts](skills/ugc-h3-local/references/pillow.md#手持跟拍示例).
 
 The [shooting guide](skills/ugc-h3-local/references/shooting.md#手机实拍感) draws on Keane's [AI UGC Realism Skill](https://github.com/ESRHENG/ai-ugc-realism-skill) and adapts the approach to H3's single-image voice workflow. No extra installation is needed.
 

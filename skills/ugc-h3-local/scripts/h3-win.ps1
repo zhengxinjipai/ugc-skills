@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 param(
  [ValidateSet('Configure','Doctor','Voices','V4Voices','Preview','Check','Submit','Status','Quality')]
  [string]$Action='Doctor',
@@ -78,6 +78,12 @@ if(!$offline -or $VoiceName){
   return
  }
  if($Action -eq 'Voices'){if($VoiceName){ResolveVoice $VoiceName|ConvertTo-Json}else{Api 'voices'|ConvertTo-Json -Depth 8};return}
+}
+function GetShotSignature($sha,$body) {
+ $hash=[Security.Cryptography.SHA256]::Create()
+ try {
+  return [Convert]::ToBase64String($hash.ComputeHash($utf.GetBytes($sha+($body|ConvertTo-Json -Depth 10 -Compress))))
+ } finally { $hash.Dispose() }
 }
 function ReadJson($f){Get-Content -LiteralPath $f -Encoding UTF8 -Raw|ConvertFrom-Json}
 $root=(Get-Location).Path
@@ -166,8 +172,15 @@ $batch=foreach($j in $jobs){
   if($Action -ne 'Preview'){$b.seed=[Convert]::ToInt32($sha.Substring(0,7),16)}
   if($Legacy4E -and $s.box){$b.box=$s.box}
   if(!$Legacy4E){
-   $b.prompt="<Picture 1> Speak once in Vietnamese, matching <Audio 1>. " + $b.prompt +
-    "`nThe audio contains the complete line. Say it only once, with no extra speech or subtitles.`n" + $line[0].text
+   $visual=$b.prompt
+   $face='嘴部清晰可见，口型与语音同步。'
+   if($visual -match '口罩|面罩|\bmask(?:ed)?\b'){
+    $face='保持参考图的面部遮挡状态，用眼神和轻微点头配合语气。'
+   }
+   $b.prompt='<Picture 1> 中唯一的出镜人物直接对镜说话，' + $face +
+    '<Audio 1> 是本镜完整原话。人物依照这段音频的音色、发音和时序说一次，文字仅供核对，不再重读。表情自然，避免持续咧嘴笑。' +
+    '仅用越南语说出本镜台词一次，不加词、不串入其他镜头的对白。保留轻微自然环境声。禁止背景音乐、旁白、其他人声和字幕。' +
+    "`n" + $visual + "`n" + '台词 “' + $line[0].text + '”'
    $b.reference_audio_policy='use'
   }
  }
@@ -188,9 +201,18 @@ $batch=foreach($j in $jobs){
   [pscustomobject]@{name=$n;body=$b;route=$route}
   continue
  }
- $hash=[Security.Cryptography.SHA256]::Create()
- $sig=[Convert]::ToBase64String($hash.ComputeHash($utf.GetBytes($sha+($b|ConvertTo-Json -Depth 10 -Compress))))
- $hash.Dispose()
+ $sig=GetShotSignature $sha $b
+ if($Action -eq 'Submit' -and $Speech -and !$Legacy4E){
+  # Only resume the exact request saved before Chinese prompts were introduced.
+  $prior=$state.shots|Where-Object name -eq $n
+  if($prior -and $prior.sig -cne $sig){
+   $current=$b.prompt
+   $b.prompt="<Picture 1> Speak once in Vietnamese, matching <Audio 1>. " + $visual +
+    "`nThe audio contains the complete line. Say it only once, with no extra speech or subtitles.`n" + $line[0].text
+   $oldSig=GetShotSignature $sha $b
+   if($oldSig -ceq $prior.sig){$sig=$oldSig}else{$b.prompt=$current}
+  }
+ }
  [pscustomobject]@{name=$n;body=$b;sig=$sig;sha=$sha;img=$img;route=$route}
 }
 $reviewDir=Join-Path $root 'prompt-review'

@@ -19,7 +19,7 @@ FIELDS = {
 KEYS = {"speech", "lines", "shot_speech"}
 MODES = ("native", "narration", "mute")
 LANGUAGE_NAMES = {
-    "vi": "越南语（Vietnamese）",
+    "vi": "越南语",
     "en": "英语",
     "zh": "中文",
     "ja": "日语",
@@ -271,6 +271,22 @@ def compile_plan(data, jobs, only=False):
         if len(group["text"]) > 4000 or len(group["line_ids"]) > 200:
             raise Error("旁白段过长，请用 segment 明确分段")
     return new, narrations
+
+
+def resume_prompt(job, record):
+    """Keep prior Vietnamese requests byte-identical on an unchanged retry."""
+    name, params, files, current = job
+    if not record or current == record.get("signature") or "voice_binding" not in params:
+        return job
+    if params["shot_meta"]["language"] != "vi":
+        return job
+    old = dict(params, prompt=params["prompt"].replace(
+        "仅用越南语说出", "仅用越南语（Vietnamese）说出", 1
+    ))
+    prior = signature([old, [h for _, h in files]])
+    if prior == record.get("signature"):
+        return name, old, files, prior
+    return job
 
 
 def check_roles(client, features, videos, segments):

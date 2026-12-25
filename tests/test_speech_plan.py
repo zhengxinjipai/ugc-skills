@@ -1,6 +1,9 @@
 """Studio v1 test double. No network, voice models, or production media."""
 
 import json
+import os
+import shutil
+import subprocess
 import uuid
 import unittest
 from pathlib import Path
@@ -161,6 +164,46 @@ class SpeechTests(unittest.TestCase):
         self.assertEqual(len(self.server.requests), 1)
         self.assertEqual(json.loads(next(iter(self.server.requests.values())))["prompt"], reviewed)
 
+    def test_legacy_language_label_resumes_only_unchanged_shots(self):
+        data = plan()
+        with patch.dict(h3.speech_plan.LANGUAGE_NAMES, vi="越南语（Vietnamese）"):
+            self.execute(data, "--preview-prompts", submit=False)
+            self.execute(data, "--hold")
+        old_calls = len(self.server.calls)
+        self.execute(data, "--hold")
+        self.assertEqual(len(self.server.calls), old_calls)
+        data["lines"][0]["text"] = "Đây là chiếc cốc."
+        with self.assertRaisesRegex(h3.Error, "选镜稿"):
+            self.execute(data, "--hold")
+        self.assertEqual(len(self.server.calls), old_calls)
+
+    @unittest.skipUnless(shutil.which("pwsh") or shutil.which("powershell.exe"), "needs PowerShell")
+    def test_chinese_previews_match_windows_for_both_shots(self):
+        skill = Path(h3.__file__).resolve().parents[1]
+        demo = skill / "references/pillow"
+        rows = json.loads((demo / "jobs.json").read_text())
+        rows[0]["prompt"] = rows[0]["prompt"].replace("嘴部清楚", "口罩遮住口鼻")
+        self.file.write_text(json.dumps(rows))
+        data = json.loads((demo / "speech.json").read_text())
+        data["speech"]["voice_id"] = "offline"
+        shutil.copy(demo / "recipe.json", "recipe.json")
+        self.execute(data, "--preview-prompts", submit=False)
+        Path("prompt-review").rename("python-preview")
+        subprocess.run(
+            [shutil.which("pwsh") or shutil.which("powershell.exe"), "-NoProfile",
+             "-File", str(skill / "scripts/h3-win.ps1"), "Preview", "-Speech"],
+            env=dict(os.environ, LOCALAPPDATA=str(Path.cwd())),
+            capture_output=True, check=True,
+        )
+        for row, line in zip(rows, data["lines"]):
+            name = row["id"] + ".txt"
+            prompt = (Path("prompt-review") / name).read_text(encoding="utf-8-sig")
+            self.assertEqual(prompt, (Path("python-preview") / name).read_text())
+            self.assertIn(row["prompt"], prompt)
+            self.assertIn("仅用越南语说出", prompt)
+            self.assertEqual(prompt.count(line["text"]), 1)
+        self.assertFalse(self.server.calls)
+
     def test_held_two_native_and_retake(self):
         data = plan()
         self.execute(data, "--hold", submit=False)
@@ -176,7 +219,8 @@ class SpeechTests(unittest.TestCase):
             self.assertTrue(body["audio"])
             self.assertEqual(body["mode"], "reference")
             self.assertEqual(body["reference_audio_policy"], "use")
-            self.assertIn("越南语（Vietnamese）", body["prompt"])
+            self.assertIn("仅用越南语说出", body["prompt"])
+            self.assertNotIn("Vietnamese", body["prompt"])
             self.assertEqual(body["sampling_mode"], "flash8")
             self.assertEqual(len(body["reference_ids"]), 1)
             self.assertEqual(body["prompt"].count(data["lines"][i]["text"]), 1)

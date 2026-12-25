@@ -1,6 +1,6 @@
 # 旧版 4E · 固定 ref_turbo8 · 实操案例 · 灰色充气枕 20 秒越南语口播
 
-多镜头先展示提示词，请用户选择要生成的镜号。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
+逐镜直接展示[中文详细提示词](shooting.md#展示与复制)，不展示简版。全部展示后再让用户选镜。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
 
 **Windows 11 请直接使用[原生安装与调用教程](windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
 

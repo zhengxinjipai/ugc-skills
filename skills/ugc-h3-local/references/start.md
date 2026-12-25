@@ -1,6 +1,6 @@
 # 在其他电脑上使用 H3 · 从安装到选片
 
-选镜前按[拍摄指南](shooting.md)逐镜展示完整 H3 提示词，每镜一个可复制的纯文本块，全部展示后再选镜。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
+选镜前按[拍摄指南](shooting.md)直接逐镜展示中文详细 H3 提示词，不展示简版，每镜一个可复制的纯文本块，全部展示后再选镜。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
 
 **Windows 11 请直接使用[原生安装与调用教程](windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
 

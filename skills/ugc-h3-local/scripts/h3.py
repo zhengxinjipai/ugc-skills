@@ -737,6 +737,9 @@ def main():
         if args.shots and args.shots != "all":
             segments = [s for s in segments if set(s["shots"]) <= chosen]
     jobs = selected(jobs, args.retake)
+    if args.submit and not args.retake and jobs and STATE.exists():
+        records = read(STATE).get("shots", {})
+        jobs = [speech_plan.resume_prompt(j, records.get(j[0])) for j in jobs]
     if args.preview_prompts or args.submit:
         review_prompts(((name, p) for name, p, _, _ in jobs), preview=args.preview_prompts)
     if args.preview_prompts:
