@@ -9,7 +9,7 @@ STATE = h3.ROOT / "production-v1.json"
 MODES = ("text_audio", "audio_led")
 
 
-def compile_batch(jobs, speech, recipe, existing):
+def compile_batch(jobs, speech, recipe, existing, *, preview=False):
     if not isinstance(recipe, dict) or set(recipe) - {
         "shots",
         "strategies",
@@ -46,9 +46,8 @@ def compile_batch(jobs, speech, recipe, existing):
         shot_id = existing.get(name, {}).get("shot_id")
         if not shot_id and (len(modes) > 1 or name in existing):
             raise Error("对照测试需要已确认的工坊镜头")
-        seed = item.get(
-            "seed", recipe.get("seed", p.get("seed", int(images[0][1][:7], 16)))
-        )
+        image_seed = 0 if preview else int(images[0][1][:7], 16)
+        seed = item.get("seed", recipe.get("seed", p.get("seed", image_seed)))
         resolution = recipe.get("resolution", p["resolution"])
         if (
             type(seed) != int
@@ -180,23 +179,35 @@ def main():
     ap.add_argument("--recipe", required=True)
     ap.add_argument("--shots")
     ap.add_argument("--project-name")
-    ap.add_argument("--submit", action="store_true")
+    action = ap.add_mutually_exclusive_group()
+    action.add_argument("--submit", action="store_true")
+    action.add_argument("--preview-prompts", action="store_true")
     args = ap.parse_args()
     with lock(h3.ROOT):
         path = Path("jobs.json")
-        plan.guard(path)
-        jobs = h3.manifest(path)
+        if not args.preview_prompts:
+            plan.guard(path)
+        recipe = json.loads(h3.local_file(args.recipe).read_text())
+        if not isinstance(recipe, dict) or not isinstance(recipe.get("shots"), dict):
+            raise Error("请在 shots 指定有效镜号")
+        chosen = h3.shot_selection(list(recipe["shots"]), args.shots, args.submit)
+        jobs = h3.manifest(path, preview=args.preview_prompts, selected_ids=chosen)
+        recipe["shots"] = {key: recipe["shots"][key] for key in chosen}
         primary = json.loads(h3.STATE.read_text()) if h3.STATE.exists() else {}
         batch = compile_batch(
             jobs,
             json.loads(h3.local_file(args.speech).read_text()),
-            json.loads(h3.local_file(args.recipe).read_text()),
+            recipe,
             primary.get("shots", {}),
+            preview=args.preview_prompts,
         )
-        names = list(dict.fromkeys(item[0] for item in batch))
-        chosen = h3.shot_selection(names, args.shots, args.submit)
-        batch = [item for item in batch if item[0] in chosen]
         print("4E 固定采样 ref_turbo8，Flash 请使用 h3.py --hold")
+        if args.preview_prompts or args.submit:
+            prompts = {name: data for name, data, _ in batch}
+            h3.review_prompts(prompts.items(), preview=args.preview_prompts)
+        if args.preview_prompts:
+            print("以上为托管请求的原文与独立台词。工坊接单后按实际音频补充时序。")
+            return
         for name, data, _ in batch:
             print(
                 name,

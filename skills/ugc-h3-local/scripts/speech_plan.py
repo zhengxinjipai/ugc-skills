@@ -79,6 +79,12 @@ def _native(name, params, files, role, line_ids, words, config):
         f"仅用{spoken}说出本镜台词一次，不加词、不串入其他镜头的对白。保留轻微自然环境声。禁止背景音乐、旁白、其他人声和字幕。\n"
         f"{visual}\n台词 “{words}”"
     )
+    if re.search(r"口罩|面罩|\bmask(?:ed)?\b", visual, re.I):
+        prompt = prompt.replace(
+            "嘴部清晰可见，口型与语音同步。",
+            "保持参考图的面部遮挡状态，用眼神和轻微点头配合语气。",
+            1,
+        )
     if config.get("per_line"):
         if (
             config["per_line"] is not True

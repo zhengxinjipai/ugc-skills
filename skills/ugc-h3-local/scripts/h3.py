@@ -69,7 +69,7 @@ def local_file(value):
     return path
 
 
-def shot(row):
+def shot(row, *, preview=False):
     """Resolve all input files before contacting the server."""
     name = row["id"]
     for key in ("trim_start", "trim_duration"):
@@ -131,6 +131,10 @@ def shot(row):
         samples = ("turbo4", "turbo6", "turbo8", "native30")
     images = []
     for file in refs:
+        if preview:
+            # Art is prepared only for the shots chosen after prompt review.
+            images.append((Path(file), file))
+            continue
         path = local_file(file)
         if path.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp") or not (
             0 < path.stat().st_size <= 30 * 1024**2
@@ -195,8 +199,13 @@ def shot(row):
     return name, params, images, hashlib.sha256(signature.encode()).hexdigest()
 
 
-def manifest(path):
-    rows = json.loads(path.read_text(encoding="utf-8-sig"))
+def manifest(path, *, preview=False, selected_ids=None):
+    # prepare_video keeps only plan.json until the approved frames are compiled.
+    if preview and path == Path("jobs.json") and Path("plan.json").is_file():
+        draft = json.loads(Path("plan.json").read_text(encoding="utf-8-sig"))
+        rows = [item["job"] for item in draft["shots"]]
+    else:
+        rows = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(rows, list) or not rows:
         raise Error("清单必须是非空 JSON 数组")
     names, jobs = set(), []
@@ -209,7 +218,11 @@ def manifest(path):
         if name.lower() in names:
             raise Error(f"镜头 ID 重复：{name}")
         names.add(name.lower())
-        job = shot(row)
+        if preview and ("clip" in row or "swap_video" in row):
+            print(name, "素材或换人任务，无独立的 H3 提示词")
+            continue
+        needs_image = selected_ids is None or name in selected_ids
+        job = shot(row, preview=preview or not needs_image)
         if job:
             jobs.append(job)
     if len({p["shot_name"].casefold() for _, p, _, _ in jobs}) != len(jobs):
@@ -217,6 +230,36 @@ def manifest(path):
     if len(jobs) > 50:
         raise Error("每个工坊项目最多 50 个生成镜头")
     return jobs
+
+
+def review_prompts(entries, *, preview):
+    """Keep the exact client-side prompt copyable, including compiled speech."""
+    folder = Path("prompt-review")
+    if not preview and not folder.exists():
+        return  # Existing projects predate prompt review.
+    if folder.is_symlink():
+        raise Error("请使用制作目录内的普通 prompt-review 文件夹")
+    if preview:
+        folder.mkdir(exist_ok=True)
+    for name, params in entries:
+        if "prompt" not in params:
+            continue
+        parts = {name: params["prompt"]}
+        if "strategy" in params:
+            # The legacy server adds speech timing only after intake.
+            parts[name + ".dialogue"] = params["shot_meta"]["dialogue"]
+        for key, value in parts.items():
+            path = folder / (key + ".txt")
+            if path.is_symlink():
+                raise Error(f"请检查预览文件 {path}")
+            if preview:
+                path.write_text(value, encoding="utf-8")
+                print(f"\n{path}\n{value}\n")
+            elif (
+                not path.is_file()
+                or path.read_text(encoding="utf-8-sig") != value.replace("\r\n", "\n")
+            ):
+                raise Error(f"{name} 提示词与选镜稿 {path} 不一致。请核对原文或重新展示改稿。")
 
 
 def new_state(client, title):
@@ -584,6 +627,7 @@ def main():
     parser.add_argument("manifest", type=Path, nargs="?", default=Path("jobs.json"))
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--init", action="store_true", help="初始化制作目录")
+    action.add_argument("--preview-prompts", action="store_true", help="选镜前导出逐镜完整提示词，允许参考图待制作")
     action.add_argument(
         "--receipt", "--status", action="store_true", help="只读本地回执，不查询工坊"
     )
@@ -661,6 +705,8 @@ def main():
         return
     if args.narration_only and args.retake:
         raise Error("--narration-only 不能与 --retake 一起使用")
+    if args.preview_prompts and args.narration_only:
+        raise Error("仅配音任务不生成视频提示词")
     from plan import guard, read
 
     if args.narration_only:
@@ -669,8 +715,13 @@ def main():
         plan = read("plan.json") if Path("plan.json").exists() else {}
         source = speech_plan.existing_shots(read(STATE))
     else:
-        plan = guard(args.manifest) or {}
-        source = manifest(args.manifest)
+        if args.preview_prompts:
+            plan = read("plan.json") if Path("plan.json").exists() else {}
+        else:
+            plan = guard(args.manifest) or {}
+        subset = args.shots if args.shots != "all" else None
+        selected_ids = {s.strip() for s in subset.split(",")} if subset else None
+        source = manifest(args.manifest, preview=args.preview_prompts, selected_ids=selected_ids)
     if args.speech is not None:
         plan = read(local_file(str(args.speech)))
         if not isinstance(plan, dict) or set(plan) != speech_plan.KEYS:
@@ -684,6 +735,11 @@ def main():
         if args.shots and args.shots != "all":
             segments = [s for s in segments if set(s["shots"]) <= chosen]
     jobs = selected(jobs, args.retake)
+    if args.preview_prompts or args.submit:
+        review_prompts(((name, p) for name, p, _, _ in jobs), preview=args.preview_prompts)
+    if args.preview_prompts:
+        print("提示词预览完成。选镜后再校验图片和提交参数。")
+        return
     if args.retake:
         segments = [
             s for s in segments if set(s["shots"]).intersection(args.retake.split(","))

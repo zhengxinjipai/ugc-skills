@@ -1,6 +1,6 @@
 # Windows 11 直连影像工坊
 
-多镜头先展示提示词，请用户选择要生成的镜号。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
+选镜前按[拍摄指南](shooting.md)逐镜展示完整 H3 提示词，每镜一个可复制的纯文本块，全部展示后再选镜。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
 
 ### 在 Codex 定位 VieNeu V4 音色
 
@@ -56,6 +56,8 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Voices
 
 Voices 只读查询。新录音按[服务器授权步骤](speech.md)发布后再运行 Voices。Windows 脚本的有声路线只支持具备双用途的越南语角色。只有 H3 录音参考时，可在工坊全参考中直接选音频，或改用 macOS、Linux 的普通原生口播流程。不要直接运行下面的无声示例替代口播。
 
+选镜时执行 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Preview`，固定口播加 `-Speech`。此时图片可以尚未制作，填好计划文件名即可。逐镜原文导出到 prompt-review 目录。Submit 会核对选中镜头的全文。
+
 **无声图生视频** 参考 [jobs.json 示例](example-jobs.json)，仅使用 jobs.json，每镜一张本目录 PNG、JPEG 或 WebP，id 为 S01 等，提示词内联，1–10 秒，9:16，flash8，audio=false，count=1。
 
 ```powershell
@@ -63,7 +65,7 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Check
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Submit -Shots S01 -Project "随行杯 A"
 ```
 
-**越南语固定口播** 复制 references\pillow 的三个 JSON 到新目录（该试片显式使用 480P，新项目将 jobs 和 recipe 的 resolution 同步改为 768），放入审核后的 S01.png、S02.png。用 Voices 确认双用途越南语 VieNeu 角色，替换 speech.json 的 voice_id 和 voice_version。每镜一条台词，动作写在 recipe.json，策略仅 audio_led。改变商品时同步修改三份文件，台词以 speech.json 为准。两个命令均加 -Speech。
+**越南语固定口播** 复制 references\pillow 的三个 JSON 到新目录（该试片显式使用 480P，新项目将 jobs 和 recipe 的 resolution 同步改为 768），放入审核后的 S01.png、S02.png。用 Voices 确认双用途越南语 VieNeu 角色，替换 speech.json 的 voice_id 和 voice_version。每镜一条台词。完整动作时间轴写进 jobs.json 的 prompt。旧版 recipe.json 的 actions 会追加到正文，避免重复。策略仅 audio_led。改变商品时同步修改三份文件，台词以 speech.json 为准。两个命令均加 -Speech。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Check -Speech

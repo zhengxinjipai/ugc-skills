@@ -1,6 +1,6 @@
 #requires -Version 5.1
 param(
- [ValidateSet('Configure','Doctor','Voices','V4Voices','Check','Submit','Status','Quality')]
+ [ValidateSet('Configure','Doctor','Voices','V4Voices','Preview','Check','Submit','Status','Quality')]
  [string]$Action='Doctor',
  [string]$Base='http://192.168.1.23:8790/api/v1',
  [string]$Shots,
@@ -36,7 +36,8 @@ function ResolveVoice([string]$name) {
  if($matches.Count -ne 1){throw "Expected one voice matching '$name'. Available: $($available.name -join ', ')"}
  return $matches[0]
 }
-if($Action -ne 'Check' -or $VoiceName){
+$offline=$Action -in 'Check','Preview'
+if(!$offline -or $VoiceName){
  if($Action -eq 'Configure'){
   if($env:OS -ne 'Windows_NT'){throw 'Configure requires Windows'}
   $secret=Read-Host 'Studio API key' -AsSecureString
@@ -87,7 +88,7 @@ function SaveState {
  [IO.File]::WriteAllText($tmp,($state|ConvertTo-Json -Depth 25),$utf)
  if([IO.File]::Exists($file)){[IO.File]::Replace($tmp,$file,"$file.bak")}else{[IO.File]::Move($tmp,$file)}
 }
-if($Action -ne 'Check'){
+if(!$offline){
  if(Test-Path -LiteralPath $file){
   $state=ReadJson $file
   if($Base -ne $state.base -or ($Project -and $Project -ne $state.title)){throw 'Project or server mismatch'}
@@ -140,9 +141,12 @@ $batch=foreach($j in $jobs){
  if($n -notmatch '^S[0-9]+$' -or $seen[$n] -or !$j.prompt -or !$j.shot_name -or ($j.duration -notin (1..10) -or ($Speech -and $j.duration -lt 3)) -or $j.resolution -notin 320,480,704,720,768,1080 -or ($null -ne $j.count -and $j.count -notin (1..5)) -or $j.last_image -or $j.references -or $j.audio -or (!$reference -and $j.sampling_mode -notin 'native30','turbo8','turbo6','turbo4')){throw "Unsupported shot $n"}
  $seen[$n]=1
  if($j.image -notmatch '^[^/\\:]+\.(png|jpe?g|webp)$'){throw 'Use a local image filename'}
- $img=Get-Item -LiteralPath (Join-Path $root $j.image)
- if($img.Length -gt 30MB -or !$img.Length -or ($img.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid image'}
- $sha=(Get-FileHash -LiteralPath $img.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+ if($Action -ne 'Preview'){
+  $img=Get-Item -LiteralPath (Join-Path $root $j.image)
+  if($img.Length -gt 30MB -or !$img.Length -or ($img.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Invalid image'}
+  $sha=(Get-FileHash -LiteralPath $img.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+ }
+ if($j.prompt -isnot [string] -or [string]::IsNullOrWhiteSpace($j.prompt)){throw "Missing visual prompt: $n"}
  $b=[ordered]@{shot_name=$j.shot_name;duration=$j.duration;resolution=$j.resolution;prompt=$j.prompt}
  if($Speech){
   $s=$recipe.shots.$n
@@ -151,15 +155,19 @@ $batch=foreach($j in $jobs){
   if(!$s -or $link.Count -ne 1 -or $link[0].line_ids.Count -ne 1 -or $line.Count -ne 1 -or !$line[0].text -or ($recipe.resolution -and $recipe.resolution -ne $j.resolution)){throw "Plan mismatch $n"}
   $b.shot_meta=[ordered]@{client_shot_id=$n;language='vi';line_ids=@($line[0].id);dialogue=$line[0].text;take_id='win-audio_led'}
   $b.voice_binding=[ordered]@{voice_id=$voice.speech.voice_id;voice_version=$voice.speech.voice_version}
-  $b.prompt+="`n$($s.actions)"
+  if($s.actions){$b.prompt+="`n$($s.actions)"}
+  if($b.prompt -match '<\s*Audio\b' -or $b.prompt.Contains($line[0].text)){
+   throw "Keep the audio marker and dialogue out of the visual prompt: $n"
+  }
   if($Legacy4E){
    $b.strategy='audio_led'
    $b.repair=($recipe.repair -ne $false)
   }
-  $b.seed=[Convert]::ToInt32($sha.Substring(0,7),16)
+  if($Action -ne 'Preview'){$b.seed=[Convert]::ToInt32($sha.Substring(0,7),16)}
   if($Legacy4E -and $s.box){$b.box=$s.box}
   if(!$Legacy4E){
-   $b.prompt="<Picture 1> Speak once in Vietnamese, matching <Audio 1>. " + $b.prompt
+   $b.prompt="<Picture 1> Speak once in Vietnamese, matching <Audio 1>. " + $b.prompt +
+    "`nThe audio contains the complete line. Say it only once, with no extra speech or subtitles.`n" + $line[0].text
    $b.reference_audio_policy='use'
   }
  }
@@ -174,11 +182,41 @@ $batch=foreach($j in $jobs){
   $b.profile='quality'
   $b.sampling_mode=$j.sampling_mode
  }
+ $maxLength=if($Legacy4E){4800}else{6000}
+ if($b.prompt.Length -gt $maxLength){throw "Prompt exceeds $maxLength characters: $n"}
+ if($Action -eq 'Preview'){
+  [pscustomobject]@{name=$n;body=$b;route=$route}
+  continue
+ }
  $hash=[Security.Cryptography.SHA256]::Create()
  $sig=[Convert]::ToBase64String($hash.ComputeHash($utf.GetBytes($sha+($b|ConvertTo-Json -Depth 10 -Compress))))
  $hash.Dispose()
  [pscustomobject]@{name=$n;body=$b;sig=$sig;sha=$sha;img=$img;route=$route}
 }
+$reviewDir=Join-Path $root 'prompt-review'
+if($Action -eq 'Preview'){
+ $null=New-Item -ItemType Directory -Path $reviewDir -Force
+}
+if($Action -in 'Preview','Submit' -and (Test-Path -LiteralPath $reviewDir)){
+ if((Get-Item -LiteralPath $reviewDir).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Invalid preview directory'}
+ foreach($x in $batch){
+  $parts=[ordered]@{'.txt'=$x.body.prompt}
+  if($Legacy4E){$parts['.dialogue.txt']=$x.body.shot_meta.dialogue}
+  foreach($part in $parts.GetEnumerator()){
+   $path=Join-Path $reviewDir ($x.name+$part.Key)
+   if((Test-Path -LiteralPath $path) -and ((Get-Item -LiteralPath $path).Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Invalid file: $path"}
+   if($Action -eq 'Preview'){
+    [IO.File]::WriteAllText($path,$part.Value,$utf)
+    Write-Output $path
+    Write-Output $part.Value
+   }else{
+    $saved=[IO.File]::ReadAllText($path,$utf).Replace("`r`n","`n")
+    if(!$saved.Equals($part.Value.Replace("`r`n","`n"))){throw "Prompt differs from preview: $path"}
+   }
+  }
+ }
+}
+if($Action -eq 'Preview'){return}
 foreach($x in $batch){
  $sampling=if($Legacy4E){'ref_turbo8 x1'}else{"$($x.body.sampling_mode) x$($x.body.count)"}
  "$($x.name) $($x.route) $($x.body.duration)s $($x.body.resolution)P $sampling"

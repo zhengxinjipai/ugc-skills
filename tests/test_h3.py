@@ -123,6 +123,15 @@ class H3Test(unittest.TestCase):
         self.assertEqual((body["mode"], body["resolution"], body["sampling_mode"], body["count"]),
                          ("reference", 768, "flash8", 1))
 
+    def test_preview_managed_plan_before_art_and_approval(self):
+        draft = Path("plan.json")
+        row = dict(self.row, image="pending.png", prompt="0–2 秒，杯盖保持静止。\n2–5 秒，焦点落在杯沿。")
+        draft.write_text(json.dumps({"shots": [{"job": row}]}))
+        self.invoke("--preview-prompts")
+        self.assertEqual(Path("prompt-review/B01.txt").read_text(), row["prompt"])
+        self.assertFalse(self.file.exists())
+        self.assertFalse(self.server.calls)
+
     def test_native_768(self):
         self.submit(dict(self.row, resolution=768))
         body = json.loads(next(iter(self.server.requests.values())))

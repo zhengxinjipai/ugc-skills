@@ -134,6 +134,33 @@ class SpeechTests(unittest.TestCase):
         self.assertIn("host-vi", self.output.getvalue())
         self.assertNotIn("never export", self.output.getvalue())
 
+    def test_review_before_images_matches_selected_request(self):
+        data = plan()
+        self.rows[0]["image"] = "unselected.png"
+        self.rows[1].update(image="later.png", prompt=(
+            "黑色口罩始终遮住口鼻，单手握住两根黄黑手柄。\n"
+            "0–3 秒，剪子移到胸前，锁扣位于柄根。\n3–5 秒，手腕轻转，剪刃保持闭合。"
+        ))
+        self.file.write_text(json.dumps(self.rows))
+        self.execute(data, "--preview-prompts", submit=False)
+        reviewed = Path("prompt-review/B02.txt").read_text()
+        self.assertTrue(Path("prompt-review/B01.txt").is_file())
+        self.assertIn(self.rows[1]["prompt"], reviewed)
+        self.assertNotIn("嘴部清晰可见", reviewed)
+        self.assertEqual(reviewed.count(data["lines"][1]["text"]), 1)
+        self.assertFalse(self.server.calls)
+
+        Path("杯子.png").rename("later.png")
+        args = ("--speech", "speech.json", "--shots", "B02", "--submit")
+        self.file.write_text(json.dumps([self.rows[0], dict(self.rows[1], prompt="展示剪子")]))
+        with self.assertRaisesRegex(h3.Error, "选镜稿"):
+            self.invoke(*args)
+        self.assertFalse(self.server.calls)
+        self.file.write_text(json.dumps(self.rows))
+        self.invoke(*args)
+        self.assertEqual(len(self.server.requests), 1)
+        self.assertEqual(json.loads(next(iter(self.server.requests.values())))["prompt"], reviewed)
+
     def test_held_two_native_and_retake(self):
         data = plan()
         self.execute(data, "--hold", submit=False)

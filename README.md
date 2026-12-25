@@ -1,8 +1,10 @@
 # UGC Skills · H3 局域网分镜推送与 Muse
 
-## 工坊 1.51.1 · 提示词完成后选择镜头
+## 先看每镜完整提示词，再选择生成范围
 
-多镜头项目先按镜号展示每镜提示词、时长、分辨率、采样、数量和声音安排，再交互询问「要生成哪些镜头？可回复 S01、S03，或明确回复全部，也可只保留提示词。」支持多选或自由输入，不预选全部。用户未选时停在提示词阶段。若用户已明确指定镜号或全部，按其范围执行。仅为选中镜头准备生成素材、声音和投递清单，保留完整分镜稿。投递前列出所选镜号和候选总数。已有清单用 Python `--shots S01,S03` 或 Windows `-Shots S01,S03`，仅用户明确全选时传 all。断线沿用原选择。
+每个镜头在聊天中单独展示为可复制的代码块，制作目录中另存一份纯文本。可在选镜前核对商品比例、手指接触点、分秒动作、镜头运动、灯光和口播。回复 S01、S03 可只生成这两镜，回复「全部」可全选。只保留提示词也可以。[铁皮剪两镜示例与预览命令](skills/ugc-h3-local/references/shooting.md)
+
+在制作目录运行 `python3 "$S/h3.py" jobs.json --preview-prompts`，Windows 用 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Preview`。选镜稿保存在 `prompt-review/`。提交前脚本核对每个选中镜头的提示词，避免详细稿被换成短版。
 
 新任务各参数独立默认 **768P、HyperFlow Flash 8bit 8 步（flash8）、每镜 1 条**。单图按全参考模式提交，口播走逐镜音频，Mac 用 h3.py --hold，Win11 用 Submit -Speech。明确要求锁定首尾帧或换人时先说明兼容限制。详细参数见[引擎与选镜说明](skills/ugc-h3-local/references/engine.md)。
 

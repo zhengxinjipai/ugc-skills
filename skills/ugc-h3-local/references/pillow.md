@@ -11,7 +11,7 @@
 | 0–10 秒 | 同一位成年女性对镜询问旅行带枕头是否占空间，展示折叠形态，演示按泵 | 手掌落在圆泵上，按压后松手，不暗示一次充满 |
 | 10–20 秒 | 切到充气后的枕头，介绍内置泵和折叠收纳，以旅行提问结尾 | 泵和两侧轮廓完整，嘴部无遮挡，语音不重复 |
 
-完整越南语台词在[声音计划](pillow/speech.json)，画面在[镜头清单](pillow/jobs.json)，动作和策略在[托管设置](pillow/recipe.json)。
+完整越南语台词在[声音计划](pillow/speech.json)，逐镜完整画面和动作时间轴在[镜头清单](pillow/jobs.json)，策略在[托管设置](pillow/recipe.json)。
 
 ## 给两镜选同一个声音
 
@@ -32,6 +32,7 @@ python3 "$S/h3.py" --voices
 把 speech.json 中 YOUR_APPROVED_VOICE_ID 和 voice_version 改成本工坊已授权的越南语 VieNeu 角色编号和版本。该角色需要 native 与 narration 均可用，商用前核对授权。jobs.json 中 audio=false 是基础画面设置，必须使用下方带声音计划的 4E 入口。不要把 jobs.json 单独提交给 h3.py。商品框依赖自己的图片，示例省略框，按[4E 说明](production.md)补充实际位置后才能做指定区域跟踪。
 
 ```sh
+python3 "$S/production_plan.py" --recipe recipe.json --speech speech.json --preview-prompts
 python3 "$S/production_plan.py" --recipe recipe.json --speech speech.json
 ```
 

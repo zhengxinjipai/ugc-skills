@@ -12,11 +12,13 @@ uv run --with pillow python "$S/prepare_video.py" /path/to/source.mp4 --preset b
 
 ## 2. ChatGPT 创作
 
+选声后按[拍摄指南](shooting.md)先为所有镜头写出详细视频稿并逐镜展示。待制作的参考图先约定文件名。选镜稿可以在生图前导出。在 prepare_video 生成的 plan.json 里填写每镜 job 和视觉稿，再用 h3.py --preview-prompts 导出。保留完整分镜计划副本。用户选定后，仅将要投递的镜头和对应声音计划纳入本轮制图、审核与编译。
+
 先看 analysis/contact-*.jpg、analysis/transcript.json、analysis/lines.json、shots.json。analysis/source-lines.json 按原片时间码保留识别台词，改写稿单独存入声音计划。核实真实切点、手部动作和卖点，疑难处补连续帧。跨镜台词按编号去重。把商品事实、不可改的结构和人物基准写入 brief.md。只给商品时直接创建 plan.json，shots 每项含 job、origin 和 masters，顶层设置 round 为空字符串、original_hashes 为空数组、replace_product 为实际需求。无须源时间码。
 
 **拆镜后先选声**。Codex 展示分析结果后，提示导入声音参考文件、手动选择素材库固定音色或本次不加人声。等用户选定再绑定各镜头。已指定音色或无声、仅做分析及续交时不重复询问。详见[声音选择流程](speech.md)。
 
-修改 plan.json 中各 shots 项。job 沿用清单格式，shot_meta 可填 client_shot_id、sku、creator_id、dialogue、language、line_ids、voice_intent、source_start_ms 和 source_end_ms。单独填写 shot_meta 不会触发口播或配音。涉及声音要求请使用[声音计划与投递手册](speech.md)，先确认 --voices 中的角色版本与用途。每镜单独写 prompts/S01.txt 等。图像提示词写静态构图，H3 提示词写动作、机位和结束状态。多参考按顺序说明角色，可给 categories 数组标明 character、object、scene。每次只核对发生变化的创意依赖。
+修改 plan.json 中各 shots 项。job 沿用清单格式，shot_meta 可填 client_shot_id、sku、creator_id、dialogue、language、line_ids、voice_intent、source_start_ms 和 source_end_ms。单独填写 shot_meta 不会触发口播或配音。涉及声音要求请使用[声音计划与投递手册](speech.md)，先确认 --voices 中的角色版本与用途。视觉稿单独写 prompts/S01.txt 等，编译后的口播和动作全文见 prompt-review/S01.txt。图像提示词写静态构图，H3 提示词写动作、机位和结束状态。多参考按顺序说明角色，可给 categories 数组标明 character、object、scene。每次只核对发生变化的创意依赖。
 
 - economy 复用合格图片。balanced 默认每镜需生图时先做一张，重点镜可选两个视频候选。quality 可为重点镜比选两张图和 2–3 个候选。job.count 默认 1。预设由会话落实，不能自动增加费用。先给出预算，均衡模式每镜最多自动修一次，超预算保留待复核项。
 - 要求生成或修改图片时仅使用当前会话 ChatGPT Image。先做重点镜头，确认人物和商品基准后按镜生成。全量重绘开始时只执行一次下列命令，同轮续做不得再次初始化。将生成图保存到输出的 ref/轮次/，更新 job.image 等路径，origin 写 chatgpt_image。原片写 original，目标商品实拍写 product。masters 为项目目录内商品或角色基准图路径数组。换商品必须提供实物对照并禁止竞品首尾帧。精确标签优先采用真实素材。
@@ -38,7 +40,7 @@ uv run --with pillow python "$S/validate_frames.py" plan.json --review-sheet
 ```sh
 uv run --with pillow python "$S/validate_frames.py" plan.json --approve S01,S02 --compile jobs.json
 python3 "$S/h3.py" jobs.json
-python3 "$S/h3.py" jobs.json --project-name "商品 · 版本" --submit
+python3 "$S/h3.py" jobs.json --project-name "商品 · 版本" --shots S01,S02 --submit
 ```
 
 用户选择批量托管时在首次 --submit 加 --hold。项目沿用原路径。需要提交旁白时，--hold 仅托管视频，独立配音有单独容量与回执。托管回执证明工坊接管，不能计为已生成。默认直接提交遇满载立即报告并保留进度。原样续交不用 --retake。明确批准重拍时编译新内容后单独运行 h3.py jobs.json --retake S03 --submit，成功后再运行这一重拍命令会新增版本。未知结果先用普通 --submit 续交。保留 .ugc-h3/，检查 handoff.md 和 usage.json。不要轮询视频、等待出片或操作工坊资源。
