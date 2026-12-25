@@ -2,6 +2,12 @@
 
 [中文](README.md) · [Windows 11 setup](skills/ugc-h3-local/references/windows.md) · [macOS and Linux setup](skills/ugc-h3-local/references/start.md) · [Examples](skills/ugc-h3-local/references/workflow.md) (guides in Chinese)
 
+## Choose a mode before batch submission
+
+After the full prompts, choose **Quick test** (320P, HyperFlow Flash 8bit, 4 steps) or **Standard** (768P, HyperFlow Flash 8bit, 8 steps). Select shot IDs or explicitly choose all. Each shot defaults to one candidate. New Flash submissions require `--generation quick` or `--generation standard` on macOS/Linux, and `-Generation quick` or `-Generation standard` on Windows. [See both command examples](skills/ugc-h3-local/references/engine.md#选档后投递).
+
+Codex ends the task after Studio accepts the selected shots into batch management. A queued job is ready for scheduling. A held job is waiting for queue capacity. Check progress and results in Studio.
+
 ## Phone-shot UGC
 
 Codex shows the full, copyable prompt for each shot directly in Simplified Chinese, skipping abbreviated previews. Spoken lines stay in the requested language. It matches the operator's position, hand contact, gaze, available light and sound to the action. A phone on a stand stays still. A handheld shot can briefly trail the motion while keeping the key product detail clear. Use the [local brief](skills/ugc-h3-local/references/brief.md) for continuity across shots. See the [paired image and video prompts](skills/ugc-h3-local/references/pillow.md#手持跟拍示例).

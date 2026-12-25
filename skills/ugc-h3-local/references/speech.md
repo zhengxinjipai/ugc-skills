@@ -1,6 +1,6 @@
 # 固定音色口播与独立配音
 
-逐镜直接展示[中文详细提示词](shooting.md#展示与复制)，不展示简版。全部展示后再让用户选镜。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
+逐镜直接展示[中文详细提示词](shooting.md#展示与复制)，不展示简版。全文展示后，先让用户选[快速测试或标准生成](engine.md#选档后投递)，再确认镜号。每镜默认 1 条，未选档不投递。取得所选镜头批量任务回执即结束。
 
 ### 在 Codex 定位 VieNeu V4 音色
 
@@ -87,17 +87,17 @@ python3 "$S/h3.py" --voices
 
 ## 投递与续交
 
-首次创建项目。内嵌声音设置时去掉 --speech 及其文件名。
+本例用户已选择快速测试全部镜头，后续确认两镜用标准生成重拍。内嵌声音设置时去掉 --speech 及其文件名。
 
 ```sh
-python3 "$S/h3.py" jobs.json --speech speech.json
-python3 "$S/h3.py" jobs.json --speech speech.json --project-name "旅行枕 · 越南语" --hold --submit
+python3 "$S/h3.py" jobs.json --speech speech.json --shots all --generation quick
+python3 "$S/h3.py" jobs.json --speech speech.json --project-name "旅行枕 · 越南语" --shots all --generation quick --hold --submit
 ```
 
-已有项目要求两镜重拍时，确保原镜号回执已确认。重复执行已成功的重拍命令会另建候选。中断或回执丢失时去掉 --retake 与其镜号，原样续交。--hold 仅用于已选择视频托管的项目。
+已有项目要求两镜重拍时，确保原镜号回执已确认。重复执行已成功的重拍命令会另建候选。中断或回执丢失时把 --retake 改为 --shots，保留原镜号和档位续交。首次投递走批量任务，收到回执即停止。
 
 ```sh
-python3 "$S/h3.py" jobs.json --speech speech.json --retake S01,S02 --hold --submit
+python3 "$S/h3.py" jobs.json --speech speech.json --retake S01,S02 --generation standard --hold --submit
 ```
 
 已有项目仅配音时，使用独立的 dub.json，格式同上。只列 narration 镜头，按项目已有回执关联，无需重读图片、提示词或重新上传。已确认的同参数配音段会复用。
@@ -105,7 +105,6 @@ python3 "$S/h3.py" jobs.json --speech speech.json --retake S01,S02 --hold --subm
 ```sh
 python3 "$S/h3.py" --speech dub.json --narration-only
 python3 "$S/h3.py" --speech dub.json --narration-only --submit
-python3 "$S/h3.py" --receipt
 ```
 
 ## 交接检查

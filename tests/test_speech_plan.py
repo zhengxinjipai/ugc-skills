@@ -125,9 +125,15 @@ class SpeechTests(unittest.TestCase):
 
     def execute(self, data, *options, submit=True):
         self.speech.write_text(json.dumps(data))
-        self.invoke(
-            "--speech", "speech.json", *options, *(["--shots", "all"] if submit and "--retake" not in options and "--narration-only" not in options else []), *(["--submit"] if submit else [])
-        )
+        args = ["--speech", "speech.json", *options]
+        if submit:
+            if "--narration-only" not in options:
+                if "--generation" not in options:
+                    args.extend(["--generation", "standard"])
+                if "--retake" not in options:
+                    args.extend(["--shots", "all"])
+            args.append("--submit")
+        self.invoke(*args)
 
     def state(self):
         return json.loads(h3.STATE.read_text())
@@ -154,7 +160,7 @@ class SpeechTests(unittest.TestCase):
         self.assertFalse(self.server.calls)
 
         Path("杯子.png").rename("later.png")
-        args = ("--speech", "speech.json", "--shots", "B02", "--submit")
+        args = ("--speech", "speech.json", "--shots", "B02", "--generation", "quick", "--submit")
         self.file.write_text(json.dumps([self.rows[0], dict(self.rows[1], prompt="展示剪子")]))
         with self.assertRaisesRegex(h3.Error, "选镜稿"):
             self.invoke(*args)
@@ -162,7 +168,10 @@ class SpeechTests(unittest.TestCase):
         self.file.write_text(json.dumps(self.rows))
         self.invoke(*args)
         self.assertEqual(len(self.server.requests), 1)
-        self.assertEqual(json.loads(next(iter(self.server.requests.values())))["prompt"], reviewed)
+        sent = json.loads(next(iter(self.server.requests.values())))
+        self.assertEqual(sent["prompt"], reviewed)
+        self.assertEqual((sent["resolution"], sent["sampling_mode"]), (320, "flash4"))
+        self.assertEqual(self.server.calls[-1][1], "/api/v1/video-intakes")
 
     def test_legacy_language_label_resumes_only_unchanged_shots(self):
         data = plan()
@@ -176,6 +185,29 @@ class SpeechTests(unittest.TestCase):
         with self.assertRaisesRegex(h3.Error, "选镜稿"):
             self.execute(data, "--hold")
         self.assertEqual(len(self.server.calls), old_calls)
+
+    @unittest.skipUnless(shutil.which("pwsh") or shutil.which("powershell.exe"), "needs PowerShell")
+    def test_windows_requires_generation_before_connecting(self):
+        skill = Path(h3.__file__).resolve().parents[1]
+        shutil.copy(skill / "references/example-jobs.json", self.file)
+        Path("end.jpg").rename("product.jpg")
+        cmd = [shutil.which("pwsh") or shutil.which("powershell.exe"), "-NoProfile",
+               "-File", str(skill / "scripts/h3-win.ps1")]
+        env = dict(os.environ, LOCALAPPDATA=str(Path.cwd()))
+        blocked = subprocess.run(
+            [*cmd, "Submit", "-Shots", "S01", "-Project", "test"],
+            env=env, capture_output=True,
+        )
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn(b"-Generation", blocked.stderr)
+        self.assertFalse(h3.ROOT.exists())
+        for tier, expected in (("quick", b"320P flash4 x1"), ("standard", b"768P flash8 x1")):
+            checked = subprocess.run(
+                [*cmd, "Check", "-Generation", tier, "-Shots", "S01"],
+                env=env, capture_output=True, check=True,
+            )
+            self.assertIn(expected, checked.stdout)
+            self.assertNotIn(b"S02", checked.stdout)
 
     @unittest.skipUnless(shutil.which("pwsh") or shutil.which("powershell.exe"), "needs PowerShell")
     def test_chinese_previews_match_windows_for_both_shots(self):
@@ -285,7 +317,7 @@ class SpeechTests(unittest.TestCase):
         self.assertEqual(len(self.server.voices), 2)
 
     def test_voice_only_cross_shot_and_lost_receipt(self):
-        self.invoke("--shots", "all", "--submit")
+        self.invoke("--shots", "all", "--generation", "standard", "--submit")
         data = plan("narration")
         data["shot_speech"][1]["line_ids"] = ["L1", "L2"]
         self.server.fail = "timeout"
@@ -375,17 +407,17 @@ class SpeechTests(unittest.TestCase):
             item["approved"] = fingerprint(p, item)
             p["shots"].append(item)
         Path("plan.json").write_text(json.dumps(p))
-        self.invoke("--shots", "all", "--submit")
+        self.invoke("--shots", "all", "--generation", "standard", "--submit")
         self.assertEqual(len(self.server.voices), 2)
         p["lines"][0]["text"] = "Chào bạn."
         Path("plan.json").write_text(json.dumps(p))
-        self.invoke("--shots", "all", "--submit")
+        self.invoke("--shots", "all", "--generation", "standard", "--submit")
         self.assertEqual(len(self.server.voices), 3)
         self.assertEqual(len(self.server.requests), 2)
         self.assertEqual(self.server.calls[-1][1], "/api/v1/narrations")
 
     def test_history_readonly(self):
-        self.invoke("--shots", "all", "--submit")
+        self.invoke("--shots", "all", "--generation", "standard", "--submit")
         state = self.state()
         shot = state["shots"]["B01"]
         body = dict(

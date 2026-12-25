@@ -10,15 +10,22 @@ H3 分镜默认交代谁在拍、手在做什么、商品何时看得最清楚�
 
 真实感设计借鉴了 Keane 的 [AI UGC Realism Skill](https://github.com/ESRHENG/ai-ugc-realism-skill)，按 H3 单图口播、固定音色和逐镜选片流程重新编写。无需另装参考项目。
 
-## 直接展示中文详细提示词，再选择生成范围
+## 看完中文详细提示词，选择生成方式和镜号
 
-每镜直接用一个可复制的代码块展示中文详细提示词，跳过简版和概览表。外语口播保留指定语言的原话，拍摄说明用中文。制作目录中另存一份纯文本。可在选镜前核对商品比例、手指接触点、分秒动作、镜头运动、灯光和口播。回复 S01、S03 可只生成这两镜，回复「全部」可全选。只保留提示词也可以。[铁皮剪两镜示例与预览命令](skills/ugc-h3-local/references/shooting.md)
+每镜直接用一个可复制的代码块展示中文详细提示词，跳过简版和概览表。外语口播保留指定语言的原话，拍摄说明用中文。制作目录中另存一份纯文本。可在选镜前核对商品比例、手指接触点、分秒动作、镜头运动、灯光和口播。只保留提示词也可以。[铁皮剪两镜示例与预览命令](skills/ugc-h3-local/references/shooting.md)
 
 在制作目录运行 `python3 "$S/h3.py" jobs.json --preview-prompts`，Windows 用 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File $H Preview`。选镜稿保存在 `prompt-review/`。提交前脚本核对每个选中镜头的提示词，避免详细稿被换成短版。
 
-新任务各参数独立默认 **768P、HyperFlow Flash 8bit 8 步（flash8）、每镜 1 条**。单图按全参考模式提交，口播走逐镜音频，Mac 用 h3.py --hold，Win11 用 Submit -Speech。明确要求锁定首尾帧或换人时先说明兼容限制。详细参数见[引擎与选镜说明](skills/ugc-h3-local/references/engine.md)。
+展示完最后一镜，Codex 会让你选一种生成方式。单镜也要选，多镜可以同时指定范围。
 
+| 生成方式 | 分辨率 | 采样 | 回复示例 |
+|---|---|---|---|
+| 快速测试 | 320P | HyperFlow Flash 8bit 4 步 | 快速测试 S01、S03 |
+| 标准生成 | 768P | HyperFlow Flash 8bit 8 步 | 标准生成 全部 |
 
+没有默认档位。每镜默认 1 条。未选档或多镜未选范围时不提交。快速测试保留完整提示词和声音，测试后不会自动再生成标准版。旧版 4E、严格首尾帧和人物替换有独立限制，见[生成方式与命令](skills/ugc-h3-local/references/engine.md)。
+
+**批量任务受理即结束。** 工坊返回所选镜头的批次和任务编号后，Codex 报告「已入队」或「已托管，待入队」并结束本次任务。无需等待视频生成，后续进度与结果在工坊「批量任务」查看。
 
 **Windows 11 请直接使用[原生安装与调用教程](skills/ugc-h3-local/references/windows.md)**。复制技能文件夹即可。Windows 只使用系统自带 Windows PowerShell 和 scripts/h3-win.ps1，跳过下文所有 Python、Shell 安装和运行步骤，不要求安装 WSL 或任何额外程序。
 
@@ -26,7 +33,7 @@ H3 分镜默认交代谁在拍、手在做什么、商品何时看得最清楚�
 
 [ugc-h3-local](skills/ugc-h3-local/SKILL.md) 让 Codex 拆解目标视频、查看关键帧、确认说话人与音色、编写每镜提示词，然后通过局域网视频 API v1 把选定的参考图和提示词推送到本地影音工坊的同一个 MiniMax H3 项目。**收到全部任务回执后，Codex 结束工作。** 用户登录工坊查看进度、挑选镜头并处理成片。
 
-[新项目流程](skills/ugc-h3-local/references/creative.md) 支持本地 CPU 语音转写、ChatGPT 逐镜重绘审核、商品替换、原生换人、多候选和可选托管。新流程需 Pillow。
+[新项目流程](skills/ugc-h3-local/references/creative.md) 支持本地 CPU 语音转写、ChatGPT 逐镜重绘审核、商品替换、原生换人、多候选和批量托管。新流程需 Pillow。
 
 ## VieNeu V4 越南语选声
 

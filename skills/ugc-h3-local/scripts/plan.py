@@ -268,6 +268,7 @@ def video_status(rec):
     if not rec.get("shot_id"):
         return "待确认" if rec.get("request_id") else "未提交"
     status = rec.get("queue_status") or "执行状态未知"
+    status = {"queued": "已入队 (queued)", "held": "待入队 (held)"}.get(status, status)
     ids = ",".join(rec.get("job_ids") or ([rec["job_id"]] if rec.get("job_id") else []))
     prefix = "已托管 " + rec["intake_id"] if rec.get("intake_id") else "已受理"
     return f"{prefix} · {status}" + (f" · 视频 {ids}" if ids else "")

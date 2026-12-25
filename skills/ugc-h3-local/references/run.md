@@ -1,6 +1,6 @@
 新项目优先阅读[制作与审核流程](creative.md)。固定音色、人物口播、独立配音请用[声音计划与投递手册](speech.md)。以下保留基础清单兼容说明。
 
-选镜前按[拍摄指南](shooting.md)直接逐镜展示中文详细 H3 提示词，不展示简版，每镜一个可复制的纯文本块，全部展示后再选镜。默认 768P、flash8、每镜 1 条。[选镜参数与引擎兼容说明](engine.md)
+逐镜直接展示[中文详细提示词](shooting.md#展示与复制)，不展示简版。全文展示后，先让用户选[快速测试或标准生成](engine.md#选档后投递)，再确认镜号。每镜默认 1 条，未选档不投递。取得所选镜头批量任务回执即结束。
 
 # 本地影音工坊局域网 API v1
 
@@ -51,18 +51,19 @@ split.py 使用 FFmpeg 检测硬切。默认 --threshold 8，误切多时调高�
 
 - id 以英文字母或数字开头，可带下划线和短横线，最多 64 位。shot_name 可用中文，最多 80 个字符，省略时用 id。两者在项目中都需唯一。同镜新版本使用 --retake 和原镜号。只含 clip 的实拍剪辑条目保留在本地，输出将标记其跳过生成。
 - prompt 和 prompt_file 二选一，UTF-8，1–6000 字符。image 为首帧，last_image 为可选尾帧。首尾帧采样支持 turbo4（默认）、turbo6、turbo8、native30。首帧决定比例。支持 PNG、JPEG、WebP，单图上限 30 MiB，短边至少 256 像素。
-- references 单独使用，1–9 张不重复图片，按顺序写清角色和商品。多参考默认 9:16，支持 flash8（默认）、flash6、flash4、ref_turbo8、ref_turbo4（实验）、native50。
-- duration 为整数秒 1–10，默认 5。resolution 为短边 320、480、704、768（默认），旧值 720 对应 704，1080 对应原生上限。seed 可选整数 0–2147483647。audio 默认 false。要模型生成同步对白时，显式设 true 并在提示词中给出简短原文，指定只保留对白与自然环境声。每个镜头默认一个候选，count 可取 1–5，最终以工坊校验为准。
+- references 单独使用，1–9 张不重复图片，按顺序写清角色和商品。多参考默认 9:16，支持 flash8（标准生成）、flash6（旧清单）、flash4（快速测试）、ref_turbo8、ref_turbo4（实验）、native50。
+- duration 为整数秒 1–10，默认 5。resolution 为短边 320、480、704、768，旧值 720 对应 704，1080 对应原生上限。seed 可选整数 0–2147483647。audio 默认 false。要模型生成同步对白时，显式设 true 并在提示词中给出简短原文，指定只保留对白与自然环境声。每个镜头默认一个候选，count 可取 1–5，最终以工坊校验为准。
 
 ## 推送到一个项目
 
+下面以已选择快速测试 S01、S03 为例。标准生成将两个 quick 改为 standard。S02 是严格首尾帧，须单独按兼容流程投递。
+
 ```sh
-python3 "$S/h3.py" jobs.json
-python3 "$S/h3.py" jobs.json --project-name "随行杯 · A" --shots S01,S03 --submit
-python3 "$S/h3.py" --receipt
+python3 "$S/h3.py" jobs.json --shots S01,S03 --generation quick
+python3 "$S/h3.py" jobs.json --project-name "随行杯 · A" --shots S01,S03 --generation quick --hold --submit
 ```
 
-第一条命令仅离线校验。提交时用 POST /assets 上传每张选定的图片。同一制作目录按内容摘要复用素材。逐镜头 POST /videos，使用相同的随机 project_key 和独立的 Idempotency-Key。工坊首次受理时创建项目。收到 HTTP 202 和对应项目、分镜及任务编号后即交接。打开输出的工坊首页，找到「API · 随行杯 · A」或批量任务查看。--receipt 及兼容别名 --status 仅列本地记录，不查询服务端进度。
+第一条命令仅离线校验。提交时用 POST /assets 上传每张选定的图片。同一制作目录按内容摘要复用素材。新 Flash 项目逐镜头 POST /video-intakes，使用相同的随机 project_key 和独立的 Idempotency-Key。工坊首次受理时创建项目。收到 HTTP 202 和对应项目、分镜及任务编号后立即结束，不轮询。用户可打开工坊首页，找到「API · 随行杯 · A」或批量任务查看。--receipt 及兼容别名 --status 仅列本地记录，不查询服务端进度。
 
 ### 续交
 

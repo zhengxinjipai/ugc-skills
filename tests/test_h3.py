@@ -39,7 +39,7 @@ class Studio:
     def getresponse(self):
         method, path, body, headers = self.calls[-1]
         if path.endswith("/capabilities"):
-            return Reply(404, {})
+            return Reply(200, dict(api="v1", features={"video_intake": True}))
         assert headers["Authorization"] == "Bearer " + "X" * 48
         if (method, path) == ("GET", "/api/v1/health"):
             return Reply(200, dict(api="v1", queue="studio"))
@@ -48,7 +48,7 @@ class Studio:
             assert "multipart/form-data" in headers["Content-Type"]
             assert b'name="file"' in body
             return Reply(200, {"id": str(self.uploads) * 32})
-        assert (method, path) == ("POST", "/api/v1/videos")
+        assert method == "POST" and path in ("/api/v1/videos", "/api/v1/video-intakes")
         key = uuid.UUID(headers["Idempotency-Key"])
         if key in self.requests:
             assert body == self.requests[key]
@@ -64,6 +64,12 @@ class Studio:
             shot_name=params.get("shot_name", "renamed"),
             status="queued",
         )
+        if path.endswith("/video-intakes"):
+            return Reply(202, dict(
+                state="held", intake_id=key.hex, project_id=job["project_id"],
+                queue_status="queued", count=params["count"], shot_id=job["shot_id"],
+                job_ids=[uuid.uuid5(key, str(i)).hex for i in range(params["count"])],
+            ))
         return Reply(
             202,
             {
@@ -110,14 +116,17 @@ class H3Test(unittest.TestCase):
 
     def submit(self, *rows):
         self.file.write_text(json.dumps(rows or [self.row]))
-        self.invoke("--shots", "all", "--submit")
+        self.invoke("--shots", "all", "--generation", "standard", "--submit")
 
     def test_choose_flash_shots(self):
         self.file.write_text(json.dumps([self.row, dict(self.row, id="S02")]))
         with self.assertRaisesRegex(h3.Error, "请选择"):
             self.invoke("--submit")
         self.assertFalse(self.server.calls)
-        self.invoke("--submit", "--shots", "S02")
+        with self.assertRaisesRegex(h3.Error, "请选择生成方式"):
+            self.invoke("--submit", "--shots", "S02")
+        self.assertFalse(self.server.calls)
+        self.invoke("--submit", "--shots", "S02", "--generation", "standard")
         self.assertEqual(len(self.server.requests), 1)
         body = json.loads(next(iter(self.server.requests.values())))
         self.assertEqual((body["mode"], body["resolution"], body["sampling_mode"], body["count"]),
@@ -132,6 +141,44 @@ class H3Test(unittest.TestCase):
         self.assertFalse(self.file.exists())
         self.assertFalse(self.server.calls)
 
+    def test_explicit_generation_and_batch_stop(self):
+        original = dict(self.row, resolution=768, sampling_mode="flash8", count=2)
+        self.file.write_text(json.dumps([original]))
+        self.invoke("--preview-prompts")
+        with self.assertRaisesRegex(h3.Error, "快速测试.*标准生成"):
+            self.invoke("--submit")
+        self.assertFalse(self.server.calls)
+        self.invoke("--generation", "quick", "--submit")
+        sent = json.loads(next(iter(self.server.requests.values())))
+        self.assertEqual((sent["resolution"], sent["sampling_mode"], sent["count"]), (320, "flash4", 2))
+        self.assertEqual(self.server.calls[-1][1], "/api/v1/video-intakes")
+        self.assertEqual(json.loads(self.file.read_text()), [original])
+        calls = len(self.server.calls)
+        self.invoke("--submit")
+        with self.assertRaises(h3.Error):
+            self.invoke("--generation", "standard", "--submit")
+        with self.assertRaisesRegex(h3.Error, "请选择生成方式"):
+            self.invoke("--retake", "B01", "--submit")
+        self.assertEqual(len(self.server.calls), calls)
+        self.invoke("--retake", "B01", "--generation", "standard", "--submit")
+        second = json.loads(list(self.server.requests.values())[-1])
+        self.assertEqual((second["resolution"], second["sampling_mode"]), (768, "flash8"))
+        self.assertEqual(second["prompt"], sent["prompt"])
+        self.assertEqual(len(self.server.requests), 2)
+        self.assertEqual(self.server.uploads, 1)
+
+    def test_only_apply_tier_to_selected_flash_jobs(self):
+        rows = [dict(self.row, last_image="end.jpg"),
+                dict(self.row, id="B02", resolution=320, sampling_mode="flash4")]
+        self.file.write_text(json.dumps(rows))
+        with self.assertRaisesRegex(h3.Error, "不支持"):
+            self.invoke("--shots", "all", "--generation", "quick", "--submit")
+        self.assertFalse(self.server.calls)
+        self.invoke("--shots", "B02", "--generation", "standard", "--submit")
+        sent = json.loads(next(iter(self.server.requests.values())))
+        self.assertEqual((sent["resolution"], sent["sampling_mode"]), (768, "flash8"))
+        self.assertEqual(list(json.loads(h3.STATE.read_text())["shots"]), ["B02"])
+
     def test_native_768(self):
         self.submit(dict(self.row, resolution=768))
         body = json.loads(next(iter(self.server.requests.values())))
@@ -142,7 +189,7 @@ class H3Test(unittest.TestCase):
         rec = json.loads(h3.STATE.read_text())["shots"]["B01"]
         self.assertEqual(len(rec["job_ids"]), 2)
         self.file.write_text(json.dumps([dict(self.row, prompt="tilt")]))
-        self.invoke("--retake", "B01", "--submit")
+        self.invoke("--retake", "B01", "--generation", "standard", "--submit")
         latest = json.loads(h3.STATE.read_text())["shots"]["B01"]
         self.assertEqual(latest["shot_id"], rec["shot_id"])
         self.assertEqual(latest["history"][0]["job_ids"], rec["job_ids"])
@@ -190,7 +237,7 @@ class H3Test(unittest.TestCase):
         self.file.write_text(json.dumps([self.row]))
         self.invoke("--preview-prompts")
         self.assertEqual(Path("prompt-review/B01.txt").read_text(), self.row["prompt"])
-        self.invoke("--submit")
+        self.invoke("--submit", "--generation", "standard")
         for _, _, body, _ in self.server.calls:
             self.assertNotIn(private.encode(), body or b"")
 
@@ -205,7 +252,8 @@ class H3Test(unittest.TestCase):
                 ]
             )
         )
-        self.invoke("--shots", "all", "--submit", "--project-name", "随行杯")
+        self.invoke("--shots", "B01", "--submit", "--project-name", "随行杯")
+        self.invoke("--shots", "A02", "--submit", "--generation", "standard")
         self.assertEqual(self.server.uploads, 2)
         a, b = map(json.loads, self.server.requests.values())
         self.assertEqual(
@@ -220,7 +268,7 @@ class H3Test(unittest.TestCase):
         self.assertFalse(Path("clips").exists())
         self.invoke("--receipt")
         self.invoke("--shots", "all", "--submit")
-        self.assertEqual(len(self.server.calls), 6)
+        self.assertEqual(len(self.server.calls), 8)
 
     def test_partial_timeout_exact_replay(self):
         rows = [self.row, dict(self.row, id="S02"), dict(self.row, id="S03")]
@@ -234,7 +282,7 @@ class H3Test(unittest.TestCase):
         posts = [
             headers["Idempotency-Key"]
             for _, path, _, headers in self.server.calls
-            if path.endswith("/videos")
+            if path.endswith("/video-intakes")
         ]
         self.assertEqual(len(posts), 4)
         self.assertEqual(posts[1], posts[2])

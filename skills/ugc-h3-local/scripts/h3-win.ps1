@@ -4,6 +4,8 @@ param(
  [string]$Action='Doctor',
  [string]$Base='http://192.168.1.23:8790/api/v1',
  [string]$Shots,
+ [ValidateSet('quick','standard')]
+ [string]$Generation,
  [string]$Project,
  [string]$VoiceName,
  [switch]$Legacy4E,
@@ -13,6 +15,50 @@ $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Net.Http
 $utf=[Text.Encoding]::UTF8
 $config=Join-Path $env:LOCALAPPDATA 'ugc-h3-local/studio.xml'
+function ReadJson($f){Get-Content -LiteralPath $f -Encoding UTF8 -Raw|ConvertFrom-Json}
+$root=(Get-Location).Path
+$dir=Join-Path $root '.ugc-h3'
+$file=Join-Path $dir 'windows.json'
+$choiceText='请选择生成方式：快速测试（320P，HyperFlow Flash 8bit 4 步，-Generation quick）或标准生成（768P，HyperFlow Flash 8bit 8 步，-Generation standard）'
+$profiles=@{
+ quick=@{resolution=320;sampling='flash4'}
+ standard=@{resolution=768;sampling='flash8'}
+}
+$state=$null
+$hasFlash=$false
+if($Legacy4E -and $Generation){throw '4E 固定使用 ref_turbo8，不能选择 Flash 生成方式。'}
+if($Action -in 'Preview','Check','Submit'){
+ $jobs=@(ReadJson 'jobs.json')
+ if($Legacy4E){Write-Output 'Legacy 4E: ref_turbo8 x1'}
+ if($Legacy4E -and !$Speech){throw 'Legacy4E requires Speech'}
+ if(!$jobs.Count){throw 'Empty jobs'}
+ if($Shots -and $Shots -ne 'all'){
+  $ids=@($Shots.Split(',') | ForEach-Object { $_.Trim() })
+  if(@($ids | Select-Object -Unique).Count -ne $ids.Count -or @($ids | Where-Object { $_ -notin $jobs.id }).Count){throw 'Invalid or duplicate shot IDs'}
+  $jobs=@($jobs | Where-Object { $_.id -in $ids })
+ }elseif(!$Shots -and $jobs.Count -gt 1 -and $Action -eq 'Submit'){
+  throw "Choose -Shots S01,S03 or -Shots all. Available: $($jobs.id -join ',')"
+ }
+ if($Action -eq 'Submit' -and (Test-Path -LiteralPath $file)){$state=ReadJson $file}
+ foreach($j in $jobs){
+  $flash=!$Legacy4E -and !$j.last_image -and ($null -eq $j.sampling_mode -or $j.sampling_mode -in 'flash4','flash6','flash8')
+  if(!$flash){
+   if($Generation){throw "$($j.id) 当前模式或采样不支持两档 Flash 全参考生成"}
+   continue
+  }
+  $hasFlash=$true
+  $choice=$Generation
+  if($Action -eq 'Submit' -and !$choice){
+   $existing=$state.shots|Where-Object name -eq $j.id
+   if(!$existing){throw $choiceText}
+   $choice=$existing.generation
+  }
+  if($choice){
+   $j|Add-Member -Force NoteProperty resolution $profiles[$choice].resolution
+   $j|Add-Member -Force NoteProperty sampling_mode $profiles[$choice].sampling
+  }
+ }
+}
 function Api($route,$content=$null,$id='') {
  $method=if($content){'POST'}else{'GET'}
  $req=[Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::new($method),"$Base/$route")
@@ -85,10 +131,6 @@ function GetShotSignature($sha,$body) {
   return [Convert]::ToBase64String($hash.ComputeHash($utf.GetBytes($sha+($body|ConvertTo-Json -Depth 10 -Compress))))
  } finally { $hash.Dispose() }
 }
-function ReadJson($f){Get-Content -LiteralPath $f -Encoding UTF8 -Raw|ConvertFrom-Json}
-$root=(Get-Location).Path
-$dir=Join-Path $root '.ugc-h3'
-$file=Join-Path $dir 'windows.json'
 function SaveState {
  $tmp="$file.tmp"
  [IO.File]::WriteAllText($tmp,($state|ConvertTo-Json -Depth 25),$utf)
@@ -96,7 +138,7 @@ function SaveState {
 }
 if(!$offline){
  if(Test-Path -LiteralPath $file){
-  $state=ReadJson $file
+  if($Action -ne 'Submit'){$state=ReadJson $file}
   if($Base -ne $state.base -or ($Project -and $Project -ne $state.title)){throw 'Project or server mismatch'}
  }elseif($Action -eq 'Submit' -and $Project){
   if(Test-Path "$dir/*.json"){throw 'Existing non-Windows project. Use a new directory.'}
@@ -115,17 +157,6 @@ if(!$offline){
    }
   };return
  }
-}
-$jobs=@(ReadJson 'jobs.json')
-if($Legacy4E){Write-Output 'Legacy 4E: ref_turbo8 x1'}
-if($Legacy4E -and !$Speech){throw 'Legacy4E requires Speech'}
-if(!$jobs.Count){throw 'Empty jobs'}
-if($Shots -and $Shots -ne 'all'){
- $ids=@($Shots.Split(',') | ForEach-Object { $_.Trim() })
- if(@($ids | Select-Object -Unique).Count -ne $ids.Count -or @($ids | Where-Object { $_ -notin $jobs.id }).Count){throw 'Invalid or duplicate shot IDs'}
- $jobs=@($jobs | Where-Object { $_.id -in $ids })
-}elseif(!$Shots -and $jobs.Count -gt 1 -and $Action -eq 'Submit'){
- throw "Choose -Shots S01,S03 or -Shots all. Available: $($jobs.id -join ',')"
 }
 if($Speech){
  $voice=ReadJson 'speech.json';$recipe=ReadJson 'recipe.json'
@@ -158,7 +189,7 @@ $batch=foreach($j in $jobs){
   $s=$recipe.shots.$n
   $link=@($voice.shot_speech|Where-Object shot -eq $n)
   $line=@($voice.lines|Where-Object id -eq $link[0].line_ids[0])
-  if(!$s -or $link.Count -ne 1 -or $link[0].line_ids.Count -ne 1 -or $line.Count -ne 1 -or !$line[0].text -or ($recipe.resolution -and $recipe.resolution -ne $j.resolution)){throw "Plan mismatch $n"}
+  if(!$s -or $link.Count -ne 1 -or $link[0].line_ids.Count -ne 1 -or $line.Count -ne 1 -or !$line[0].text -or ($Legacy4E -and $recipe.resolution -and $recipe.resolution -ne $j.resolution)){throw "Plan mismatch $n"}
   $b.shot_meta=[ordered]@{client_shot_id=$n;language='vi';line_ids=@($line[0].id);dialogue=$line[0].text;take_id='win-audio_led'}
   $b.voice_binding=[ordered]@{voice_id=$voice.speech.voice_id;voice_version=$voice.speech.voice_version}
   if($s.actions){$b.prompt+="`n$($s.actions)"}
@@ -238,15 +269,23 @@ if($Action -in 'Preview','Submit' -and (Test-Path -LiteralPath $reviewDir)){
   }
  }
 }
-if($Action -eq 'Preview'){return}
+if($Action -eq 'Preview'){
+ if($hasFlash -and !$Generation){Write-Output $choiceText}
+ return
+}
+if($Action -eq 'Submit'){
+ foreach($x in $batch){
+  $prior=$state.shots|Where-Object name -eq $x.name
+  if($prior -and $prior.sig -cne $x.sig){throw "Changed input or generation choice: $($x.name). Use a new project folder."}
+ }
+}
 foreach($x in $batch){
  $sampling=if($Legacy4E){'ref_turbo8 x1'}else{"$($x.body.sampling_mode) x$($x.body.count)"}
  "$($x.name) $($x.route) $($x.body.duration)s $($x.body.resolution)P $sampling"
  if($Action -eq 'Check'){continue}
  $r=$state.shots|Where-Object name -eq $x.name
- if($r -and $r.sig -cne $x.sig){throw 'Changed input. Use a new project folder.'}
  if(!$r){
-  $r=[pscustomobject]@{name=$x.name;sig=$x.sig;mode=$x.route;upload=[guid]::NewGuid().ToString();request=[guid]::NewGuid().ToString();asset='';receipt=$null}
+  $r=[pscustomobject]@{name=$x.name;sig=$x.sig;mode=$x.route;generation=$Generation;upload=[guid]::NewGuid().ToString();request=[guid]::NewGuid().ToString();asset='';receipt=$null}
   $state.shots+=@($r);SaveState
  }
  if(!$r.asset){
@@ -278,8 +317,21 @@ foreach($x in $batch){
    $b.voice_binding.line_job_id=$result.job_id
   }
   $payload=[Net.Http.StringContent]::new(($b|ConvertTo-Json -Depth 12 -Compress),$utf,'application/json')
-  $r.receipt=Api $x.route $payload $r.request
+  $receipt=Api $x.route $payload $r.request
+  if(!$Legacy4E){
+   if($receipt.state -ne 'held' -or $receipt.count -ne $b.count -or
+      $receipt.intake_id -notmatch '^[a-f0-9]{32}$' -or $receipt.project_id -notmatch '^[a-f0-9]{32}$' -or
+      $receipt.shot_id -notmatch '^[a-f0-9]{32}$'){
+    throw "批量任务回执异常，保留原请求编号续交：$($x.name)"
+   }
+   if($null -ne $receipt.job_ids -and (@($receipt.job_ids|Select-Object -Unique).Count -ne $b.count -or
+      @($receipt.job_ids).Count -ne $b.count -or @($receipt.job_ids|Where-Object {$_ -notmatch '^[a-f0-9]{32}$'}).Count)){
+    throw "批量任务编号异常，保留原请求编号续交：$($x.name)"
+   }
+  }
+  $r.receipt=$receipt
   SaveState
  }
  $r.receipt|ConvertTo-Json -Depth 10
 }
+if($Action -eq 'Submit'){Write-Output '回执交接结束。请在工坊批量任务中查看进度与效果，客户端不等待生成。'}

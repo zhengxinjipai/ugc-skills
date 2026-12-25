@@ -25,6 +25,11 @@ from h3_client import (
 
 ROOT = Path(".ugc-h3")
 STATE = ROOT / "lan-v1.json"
+GENERATION = {"quick": (320, "flash4"), "standard": (768, "flash8")}
+GENERATION_CHOICE = (
+    "请选择生成方式：快速测试（320P，HyperFlow Flash 8bit 4 步，--generation quick）"
+    " 或标准生成（768P，HyperFlow Flash 8bit 8 步，--generation standard）"
+)
 FIELDS = {
     "id",
     "shot_name",
@@ -457,6 +462,36 @@ def selected(jobs, retake):
     return [i for i in jobs if i[0] in keys]
 
 
+def apply_generation(jobs, choice, *, submit, records):
+    """Only change the selected Flash requests. Keep the approved source files intact."""
+    result = []
+    for job in jobs:
+        name, params, images, _ = job
+        if params["mode"] != "reference" or not params["sampling_mode"].startswith("flash"):
+            if choice:
+                raise Error(f"{name} 当前模式或采样不支持两档 Flash 全参考生成")
+            result.append(job)
+            continue
+        if choice:
+            resolution, sampling = GENERATION[choice]
+        elif submit:
+            record = records.get(name)
+            if not record:
+                raise Error(f"{name} {GENERATION_CHOICE}")
+            # An unchanged retry can reuse its submitted settings. The full
+            # signature and request body are still checked before any replay.
+            saved = record.get("body", {})
+            resolution = saved.get("resolution", params["resolution"])
+            sampling = saved.get("sampling_mode", params["sampling_mode"])
+        else:
+            result.append(job)
+            continue
+        effective = dict(params, resolution=resolution, sampling_mode=sampling)
+        sig = speech_plan.signature([effective, [h for _, h in images]])
+        result.append((name, effective, images, sig))
+    return result
+
+
 def run(client, jobs, title=None, retake=None, hold=False, segments=None):
     segments = segments or []
     if not jobs and not segments:
@@ -550,7 +585,10 @@ def run(client, jobs, title=None, retake=None, hold=False, segments=None):
             if "body" not in records.get(j[0], {}) or records[j[0]].get("http_status")
         ]
         speech_plan.check_roles(client, features, new_videos, new_segments)
-        route = state.setdefault("route", "video-intakes" if hold else "videos")
+        # Flash tiers hand off to the batch queue. Keep the route of an existing
+        # project so retries continue to use the original request IDs.
+        batch = hold or any(p.get("sampling_mode", "").startswith("flash") for _, p, _, _ in jobs)
+        route = state.setdefault("route", "video-intakes" if batch else "videos")
         if pending and hold and route != "video-intakes":
             raise Error("现有项目使用直接提交")
         if pending and route == "video-intakes" and not features.get("video_intake"):
@@ -604,7 +642,7 @@ def run(client, jobs, title=None, retake=None, hold=False, segments=None):
             f"独立配音 {len(segments)} 段，其中 {len(segments) - len(audio_pending)} 段复用本地记录。"
         )
     receipt(state)
-    print("提交结束。请在工坊项目或批量任务中查看进度与效果。")
+    print("回执交接结束。请在工坊批量任务中查看进度与效果，客户端不等待生成。")
 
 
 def initialize():
@@ -654,6 +692,7 @@ def main():
         help="只为已受理镜头生成配音，不投递视频",
     )
     parser.add_argument("--shots", help="选定镜号 S01,S03 或 all")
+    parser.add_argument("--generation", choices=GENERATION, help=GENERATION_CHOICE)
     parser.add_argument("--retake", help="指定已有镜号重拍，英文逗号分隔")
     parser.add_argument("--hold", action="store_true")
     parser.add_argument("--project-name", help="首次提交指定的工坊项目名称，续接可省略")
@@ -705,6 +744,8 @@ def main():
             raise Error("工坊未开启声音角色列表")
         print(json.dumps(client.voices(), ensure_ascii=False, indent=2))
         return
+    if args.narration_only and args.generation:
+        raise Error("仅配音不需要视频生成档位")
     if args.narration_only and args.retake:
         raise Error("--narration-only 不能与 --retake 一起使用")
     if args.preview_prompts and args.narration_only:
@@ -721,7 +762,7 @@ def main():
             plan = read("plan.json") if Path("plan.json").exists() else {}
         else:
             plan = guard(args.manifest) or {}
-        subset = args.shots if args.shots != "all" else None
+        subset = args.retake or (args.shots if args.shots != "all" else None)
         selected_ids = {s.strip() for s in subset.split(",")} if subset else None
         source = manifest(args.manifest, preview=args.preview_prompts, selected_ids=selected_ids)
     if args.speech is not None:
@@ -737,13 +778,18 @@ def main():
         if args.shots and args.shots != "all":
             segments = [s for s in segments if set(s["shots"]) <= chosen]
     jobs = selected(jobs, args.retake)
+    records = {}
     if args.submit and not args.retake and jobs and STATE.exists():
         records = read(STATE).get("shots", {})
+    jobs = apply_generation(jobs, args.generation, submit=args.submit, records=records)
+    if records:
         jobs = [speech_plan.resume_prompt(j, records.get(j[0])) for j in jobs]
     if args.preview_prompts or args.submit:
         review_prompts(((name, p) for name, p, _, _ in jobs), preview=args.preview_prompts)
     if args.preview_prompts:
-        print("提示词预览完成。选镜后再校验图片和提交参数。")
+        if not args.generation and any(p.get("sampling_mode", "").startswith("flash") for _, p, _, _ in jobs):
+            print(GENERATION_CHOICE)
+        print("提示词预览完成。确认生成方式和镜号后再校验图片和提交参数。")
         return
     if args.retake:
         segments = [
